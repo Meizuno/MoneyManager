@@ -2,6 +2,8 @@
 // code in front ("CZK 12,620.27"). Rows without a currency are CZK, the
 // app's default (DEFAULT_CURRENCY on the server).
 const FALLBACK = "CZK";
+/** The currency an amount with none is in — the plan's exact amounts too. */
+export const DEFAULT_CURRENCY = FALLBACK;
 
 // Building an Intl.NumberFormat costs far more than using one, and a list
 // of a thousand transactions formats a thousand amounts: each formatter is

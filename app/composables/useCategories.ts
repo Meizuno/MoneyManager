@@ -12,6 +12,9 @@ export interface SplitRule {
   id: number
   label: string
   percent: number
+  // An exact amount planned each month, or null when it plans `percent`
+  // of the income (shared/utils/plan.ts).
+  amount: number | null
   color: string
   // The one a new expense takes when created without a category and
   // nothing of its name came before. At most one per list.
@@ -90,7 +93,7 @@ export const useCategories = () => {
   const updateRule = (rule: SplitRule) =>
     apiFetch(`/api/sales-split/${rule.id}`, {
       method: "PUT",
-      body: { label: rule.label, percent: rule.percent },
+      body: { label: rule.label, percent: rule.percent, amount: rule.amount },
     });
 
   const removeRule = async (id: number) => {

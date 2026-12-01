@@ -16,6 +16,7 @@ type DbRow = {
   id: number
   label: string
   percent: Prisma.Decimal
+  amount: Prisma.Decimal | null
   color: string
   position: number
   is_default: boolean
@@ -23,12 +24,13 @@ type DbRow = {
 }
 
 // Convert a DB row to the wire shape — Decimal → Number for the
-// percent field (Prisma's Decimal is a runtime object).
+// percent and amount fields (Prisma's Decimal is a runtime object).
 function toExpenseCategory(row: DbRow): ExpenseCategory {
   return {
     id: row.id,
     label: row.label,
     percent: Number(row.percent),
+    amount: row.amount == null ? null : Number(row.amount),
     color: row.color,
     position: row.position,
     is_default: row.is_default,
@@ -103,6 +105,7 @@ export async function createExpenseCategoryScoped(
       user_id: viewerId,
       label: input.label,
       percent: input.percent,
+      amount: input.amount,
       color: nextColor(count),
       position: count
     }
@@ -121,6 +124,7 @@ export async function updateExpenseCategoryScoped(
   const data: Prisma.ExpenseCategoryUpdateInput = {
     ...(input.label !== undefined ? { label: input.label } : {}),
     ...(input.percent !== undefined ? { percent: input.percent } : {}),
+    ...(input.amount !== undefined ? { amount: input.amount } : {}),
     ...(input.is_default !== undefined ? { is_default: input.is_default } : {})
   }
   const db = getPrisma()

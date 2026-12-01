@@ -1,10 +1,12 @@
 import type { Transaction } from "#shared/schemas/transaction";
+import { allocation, plannedAmount } from "#shared/utils/plan";
 import type { IncomeCategory, SplitRule } from "~/composables/useCategories";
 import { categoryHex } from "./colors";
 
 // The overview's arithmetic, kept out of the components so it can be
-// tested on its own. Every expense category plans a percent of the
-// period's income; the budget compares that with what was spent.
+// tested on its own. Every expense category plans a share of the
+// period's income or an exact amount (shared/utils/plan.ts); the budget
+// compares that with what was spent.
 
 export type BudgetRow = {
   id: number;
@@ -31,14 +33,14 @@ function sumByCategory(transactions: Transaction[], type: Transaction["type"]) {
   return sums;
 }
 
-/** Each expense category, in the user's order: its share of `income`, and what was spent. */
+/** Each expense category, in the user's order: what it plans out of `income`, and what was spent. */
 export function budgetRows(categories: SplitRule[], transactions: Transaction[], income: number): BudgetRow[] {
   const spent = sumByCategory(transactions, "expense");
   return categories.map(c => ({
     id: c.id,
     label: c.label,
     color: categoryHex(c.color),
-    planned: cents((income * Number(c.percent)) / 100),
+    planned: plannedAmount(c, income),
     spent: cents(spent.get(c.id) ?? 0),
   }));
 }
@@ -56,6 +58,13 @@ export function incomeRows(categories: IncomeCategory[], transactions: Transacti
 
 /** The part of the income no expense category plans for, when there is one. */
 export function unallocated(categories: SplitRule[], income: number): { percent: number; amount: number } | null {
-  const percent = 100 - categories.reduce((s, c) => s + Number(c.percent), 0);
-  return percent > 0 ? { percent, amount: cents((income * percent) / 100) } : null;
+  const plan = allocation(categories, income);
+  if (income > 0) {
+    if (plan.unallocated <= 0) return null;
+    return { percent: Math.round((plan.unallocated / income) * 1000) / 10, amount: plan.unallocated };
+  }
+  // No income yet: the shares still say how much of it is spoken for, but
+  // an exact amount has nothing to be a share of, so then nothing is said.
+  const percent = 100 - plan.sharePercent;
+  return percent > 0 && plan.fixed === 0 ? { percent, amount: 0 } : null;
 }

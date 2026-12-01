@@ -7,8 +7,8 @@
 
 A self-hosted personal-finance tracker. Each user has their own ledger
 of incomes and expenses, grouped by per-user **categories** (income
-categories + expense "sales-split" rules with a target allocation
-percent). The visibility filter is always the owner's `user_id`, applied
+categories + expense "sales-split" rules that each plan a share of the
+month's income or an exact amount a month). The visibility filter is always the owner's `user_id`, applied
 in one place (`server/utils/transactions.ts`, `…/income-categories.ts`,
 `…/expense-categories.ts`) and shared by the HTTP API, the MCP tools,
 and the prompt endpoints — a new call site can't forget it.
@@ -101,7 +101,7 @@ data-access util that owns the `user_id` filter:
 |---|---|---|---|
 | Transactions | `/api/transactions/*` | `server/utils/transactions.ts` | Income + expense live in separate tables; the util routes between them so callers see one resource |
 | Income categories | `/api/income-categories/*` | `server/utils/income-categories.ts` | Auto-coloured + auto-positioned on create |
-| Expense categories | `/api/sales-split/*` | `server/utils/expense-categories.ts` | Same as income categories plus a 0–100 % allocation |
+| Expense categories | `/api/sales-split/*` | `server/utils/expense-categories.ts` | Same as income categories plus a plan: a 0–100 % share of the month's income, or an exact `amount` a month (`shared/utils/plan.ts`) |
 | Recurring transactions | `/api/recurring/*` | `server/utils/recurring.ts` | Rules that write an income or expense every N days / weeks / months / years; a server job (`server/plugins/recurring.ts`) writes each occurrence as it comes due, idempotently |
 
 The same scoped utilities power the MCP tools in `server/utils/mcp/*`, so the

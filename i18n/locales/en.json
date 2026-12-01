@@ -39,7 +39,7 @@
   },
   "budget": {
     "title": "Budget",
-    "subtitle": "Each category against its share of the income",
+    "subtitle": "Each category against what it plans for the month",
     "today": "today",
     "left": "{amount} left",
     "over": "{amount} over",
@@ -48,7 +48,7 @@
     "total": "Spent {spent} of {planned} planned",
     "unallocated": "{percent}% unallocated · {amount}",
     "emptyTitle": "No budget yet",
-    "emptyDesc": "Add expense categories and the share of income each one gets — the overview then shows what is left in each.",
+    "emptyDesc": "Add expense categories and what each one gets — a share of the income or an exact amount — and the overview then shows what is left in each.",
     "setUp": "Set up the budget"
   },
   "incomeCard": {
@@ -145,15 +145,15 @@
   "plan": {
     "pageTitle": "Budget — Money Manager",
     "title": "Budget plan",
-    "description": "Give every expense category a share of each month's income. The overview measures each month's spending against this plan.",
+    "description": "Give every expense category a share of each month's income, or an exact amount for what costs the same every month: rent, a loan, a subscription. The overview measures each month's spending against this plan.",
     "allocated": "Income allocated",
     "unallocated": "{percent}% unallocated",
     "basedOn": "Amounts from {month}'s income, {amount}",
     "noIncomeYet": "No income this month yet, so no amounts.",
     "overLimitTitle": "More than 100% planned",
-    "overLimitDesc": "The categories add up to {percent}% more than the income. Lower some shares so the plan fits.",
+    "overLimitDesc": "The categories add up to {percent}% more than the income. Lower some shares or amounts so the plan fits.",
     "expenseTitle": "Expense categories",
-    "expenseDesc": "Share of income per month",
+    "expenseDesc": "A share of the income, or an exact amount, each month",
     "incomeTitle": "Income categories",
     "incomeDesc": "Where income comes from",
     "noExpense": "No expense categories yet.",
@@ -174,7 +174,13 @@
       "deleteError": "Couldn't delete the category",
       "defaultError": "Couldn't change the default category",
       "reorderError": "Couldn't save the new order"
-    }
+    },
+    "planAs": "Plan as",
+    "asShare": "A share of the month's income",
+    "asAmount": "An exact amount each month",
+    "amount": "Amount each month",
+    "ofIncome": "{percent}% of income",
+    "plusFixed": "+ {amount} in exact amounts"
   },
   "login": {
     "pageTitle": "Sign in — Money Manager",

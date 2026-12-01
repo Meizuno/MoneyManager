@@ -2,13 +2,15 @@
 import type { Ref } from "vue";
 import { moveArrayElement, useSortable } from "@vueuse/integrations/useSortable";
 import type { TransactionSummary } from "#shared/schemas/transaction";
+import { allocation, isFixed, plannedAmount } from "#shared/utils/plan";
 import type { IncomeCategory, SplitRule } from "~/composables/useCategories";
+import { DEFAULT_CURRENCY } from "~/utils/money";
 import { currentMonth, periodLabel, periodRange } from "~/utils/period";
 
-// The budget plan: what share of each month's income every expense
-// category gets (the overview measures spending against it), and the
-// categories income is filed under. Edits save as you type; the grip
-// reorders.
+// The budget plan: what every expense category gets each month — a share
+// of the income, or an exact amount (shared/utils/plan.ts) — which the
+// overview measures spending against, and the categories income is filed
+// under. Edits save as you type; the grip reorders.
 const { t } = useI18n();
 const notice = useNotice();
 const { apiFetch } = useAuth();
@@ -32,7 +34,8 @@ const {
   setDefault,
 } = useCategories();
 
-// This month's income turns the percentages into amounts.
+// This month's income turns the shares into amounts, and the exact amounts
+// into shares.
 const month = currentMonth();
 const { data: summary } = await useAsyncData(
   "plan-income",
@@ -41,9 +44,29 @@ const { data: summary } = await useAsyncData(
 await Promise.all([ensureSplitRules(), ensureIncomeCategories()]);
 
 const income = computed(() => summary.value?.income ?? 0);
-const amountOf = (percent: number) => formatMoney((income.value * Number(percent)) / 100, null, false);
-const totalPercent = computed(() => rules.value.reduce((s, r) => s + Number(r.percent), 0));
-const overLimit = computed(() => totalPercent.value > 100);
+const plan = computed(() => allocation(rules.value, income.value));
+const amountOf = (rule: SplitRule) => formatMoney(plannedAmount(rule, income.value), null, false);
+// With income, everything is a share of it; without, only the shares are,
+// and the exact amounts are said beside them.
+const allocatedPercent = computed(() => plan.value.percent ?? plan.value.sharePercent);
+const overLimit = computed(() => (income.value > 0 ? plan.value.unallocated < 0 : plan.value.sharePercent > 100));
+const unallocatedPercent = computed(() =>
+  income.value > 0 || plan.value.fixed === 0 ? Math.round((100 - allocatedPercent.value) * 10) / 10 : 0,
+);
+// How wide a category is in the bar: its money as a share of the income,
+// or with none yet its share alone.
+const widthOf = (rule: SplitRule) =>
+  income.value > 0 ? (plannedAmount(rule, income.value) / income.value) * 100 : isFixed(rule) ? 0 : Number(rule.percent);
+const shareOf = (rule: SplitRule) => Math.round(widthOf(rule) * 10) / 10;
+
+// Between a share and an exact amount. To an amount, what the share comes
+// to this month is where it starts (nothing with no income yet); back to a
+// share, the percent it had is still there.
+function planAs(rule: SplitRule, fixed: boolean) {
+  if (fixed === isFixed(rule)) return;
+  rule.amount = fixed ? Math.round(plannedAmount(rule, income.value)) : null;
+  onRuleInput(rule);
+}
 
 // Label and percent edits go to the server after a short pause; the
 // v-model has already updated the shared cache.
@@ -134,9 +157,12 @@ useSortable(categoriesEl, categories, {
         <div>
           <p class="text-sm font-medium text-muted">{{ $t('plan.allocated') }}</p>
           <p class="font-display text-3xl font-semibold" :class="overLimit ? 'text-rose-600 dark:text-rose-400' : 'text-highlighted'">
-            {{ totalPercent }}%
-            <span v-if="totalPercent < 100" class="text-base font-medium text-muted">
-              · {{ $t('plan.unallocated', { percent: 100 - totalPercent }) }}
+            {{ allocatedPercent }}%
+            <span v-if="income <= 0 && plan.fixed > 0" class="text-base font-medium text-muted">
+              {{ $t('plan.plusFixed', { amount: formatMoney(plan.fixed, null, false) }) }}
+            </span>
+            <span v-if="unallocatedPercent > 0" class="text-base font-medium text-muted">
+              · {{ $t('plan.unallocated', { percent: unallocatedPercent }) }}
             </span>
           </p>
         </div>
@@ -151,8 +177,8 @@ useSortable(categoriesEl, categories, {
           v-for="rule in rules"
           :key="rule.id"
           class="h-full transition-[width] duration-300 first:rounded-l-full"
-          :style="{ width: `${Math.min(Number(rule.percent), 100)}%`, backgroundColor: categoryHex(rule.color) }"
-          :title="`${rule.label}: ${rule.percent}%`"
+          :style="{ width: `${Math.min(widthOf(rule), 100)}%`, backgroundColor: categoryHex(rule.color) }"
+          :title="`${rule.label}: ${isFixed(rule) ? formatMoney(Number(rule.amount), null, false) : `${rule.percent}%`}`"
         />
       </div>
       <UAlert
@@ -162,7 +188,7 @@ useSortable(categoriesEl, categories, {
         variant="subtle"
         icon="i-heroicons-exclamation-triangle"
         :title="$t('plan.overLimitTitle')"
-        :description="$t('plan.overLimitDesc', { percent: totalPercent - 100 })"
+        :description="$t('plan.overLimitDesc', { percent: Math.round((allocatedPercent - 100) * 10) / 10 })"
       />
     </section>
 
@@ -196,7 +222,30 @@ useSortable(categoriesEl, categories, {
               :aria-label="$t('plan.name')"
               @input="onRuleInput(rule)"
             >
-            <label class="flex items-center rounded-lg border border-default bg-default px-2 focus-within:border-primary">
+            <!-- A share of the income, or an exact amount each month. -->
+            <div class="flex shrink-0 overflow-hidden rounded-lg border border-default text-xs font-medium" role="group" :aria-label="$t('plan.planAs')">
+              <button
+                type="button"
+                class="px-1.5 py-1 transition-colors"
+                :class="isFixed(rule) ? 'text-muted hover:text-highlighted' : 'bg-elevated text-highlighted'"
+                :aria-pressed="!isFixed(rule)"
+                :title="$t('plan.asShare')"
+                @click="planAs(rule, false)"
+              >
+                %
+              </button>
+              <button
+                type="button"
+                class="border-l border-default px-1.5 py-1 transition-colors"
+                :class="isFixed(rule) ? 'bg-elevated text-highlighted' : 'text-muted hover:text-highlighted'"
+                :aria-pressed="isFixed(rule)"
+                :title="$t('plan.asAmount')"
+                @click="planAs(rule, true)"
+              >
+                {{ DEFAULT_CURRENCY }}
+              </button>
+            </div>
+            <label v-if="!isFixed(rule)" class="flex items-center rounded-lg border border-default bg-default px-2 focus-within:border-primary">
               <input
                 v-model.number="rule.percent"
                 type="number"
@@ -209,8 +258,21 @@ useSortable(categoriesEl, categories, {
               >
               <span class="text-xs text-muted">%</span>
             </label>
-            <span class="hidden w-24 shrink-0 text-right text-sm tabular-nums text-muted sm:block">
-              {{ income > 0 ? amountOf(rule.percent) : '—' }}
+            <label v-else class="flex items-center rounded-lg border border-default bg-default px-2 focus-within:border-primary">
+              <input
+                v-model.number="rule.amount"
+                type="number"
+                min="0"
+                step="100"
+                class="w-20 bg-transparent py-1 text-right text-sm tabular-nums text-highlighted outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                :aria-label="$t('plan.amount')"
+                @input="onRuleInput(rule)"
+              >
+            </label>
+            <span class="hidden w-28 shrink-0 text-right text-sm tabular-nums text-muted sm:block">
+              <template v-if="income <= 0">—</template>
+              <template v-else-if="isFixed(rule)">{{ $t('plan.ofIncome', { percent: shareOf(rule) }) }}</template>
+              <template v-else>{{ amountOf(rule) }}</template>
             </span>
             <!-- The default: where a new entry with no category goes when its
                  name has no history. Filled for the one that is; a tap on

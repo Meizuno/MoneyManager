@@ -13,11 +13,23 @@ const percentSchema = z.coerce.number()
     message: 'Percent must be a number between 0 and 100'
   })
 
+// An exact amount a month instead of a share, or null for a share. Null is
+// matched first: z.coerce would turn it into 0, a real (if odd) amount.
+// The ceiling is what DECIMAL(10, 2) holds.
+const amountSchema = z.union([
+  z.null(),
+  z.coerce.number().refine(n => Number.isFinite(n) && n >= 0 && n <= 99_999_999.99, {
+    message: 'Amount must be a number between 0 and 99,999,999.99'
+  })
+])
+
 export const createExpenseCategorySchema = z.object({
   label: z.string().trim().min(1, 'Label is required').max(100),
   // Default 10% so a brand-new rule shows up at the same size the old
   // handler used when the client omitted percent.
-  percent: percentSchema.default(10)
+  percent: percentSchema.default(10),
+  // Set: the category plans this much each month and `percent` waits.
+  amount: amountSchema.default(null)
 })
 export type CreateExpenseCategoryInput = z.infer<typeof createExpenseCategorySchema>
 
@@ -26,6 +38,8 @@ export type CreateExpenseCategoryInput = z.infer<typeof createExpenseCategorySch
 export const updateExpenseCategorySchema = z.object({
   label: z.string().trim().min(1, 'Label is required').max(100).optional(),
   percent: percentSchema.optional(),
+  // A number makes it an exact amount; null makes it a share again.
+  amount: amountSchema.optional(),
   // true makes it the default (and the previous default stops being one);
   // false leaves the user with none.
   is_default: z.boolean().optional()
@@ -38,6 +52,9 @@ export type ExpenseCategory = {
   id: number
   label: string
   percent: number
+  // The exact amount it plans each month, or null when it plans `percent`
+  // of the income.
+  amount: number | null
   color: string
   position: number
   // The category a new expense falls back to — see resolveCategoryScoped.

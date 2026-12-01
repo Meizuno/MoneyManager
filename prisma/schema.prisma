@@ -63,6 +63,11 @@ model ExpenseCategory {
   user_id    String
   label      String
   percent    Decimal  @db.Decimal(5, 2)
+  // An exact amount planned each month, in the user's own currency, in
+  // place of a share of the income: rent, a loan, a subscription. Null is a
+  // share (`percent`); `percent` is kept either way, so switching back
+  // finds the share it had.
+  amount     Decimal? @db.Decimal(10, 2)
   color      String
   position   Int      @default(0)
   // The one a new expense falls back to when it is created without a

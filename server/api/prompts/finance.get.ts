@@ -46,6 +46,8 @@ export default defineEventHandler(async (event) => {
       label: c.label,
       color: c.color,
       percent: Number(c.percent),
+      // An exact amount a month, or null when the category plans `percent`.
+      amount: c.amount === null ? null : Number(c.amount),
       position: c.position
     })),
     incomeCategories: incomeCategories.map(c => ({
