@@ -4,7 +4,7 @@ import type {
   IncomeCategory
 } from '#shared/schemas/income-category'
 import { getPrisma } from './db'
-import { CategoryInUse, IncomeCategoryNotFound } from './errors'
+import { CategoryInUse, IncomeCategoryNotFound, OtherCategoryFixed } from './errors'
 import { nextColor } from './salesSplitColors'
 
 // Single home for income-category data-access. The user_id scope, the
@@ -18,6 +18,7 @@ function toIncomeCategory(row: {
   color: string
   position: number
   is_default: boolean
+  is_other?: boolean
   created_at: Date
 }): IncomeCategory {
   return {
@@ -26,15 +27,25 @@ function toIncomeCategory(row: {
     color: row.color,
     position: row.position,
     is_default: row.is_default,
+    is_other: row.is_other ?? false,
     created_at: row.created_at.toISOString()
   }
 }
 
+// "Other" last, whatever the positions say.
+const ORDER = [{ is_other: 'asc' as const }, { position: 'asc' as const }, { id: 'asc' as const }]
+
 export async function listIncomeCategoriesScoped(viewerId: string): Promise<IncomeCategory[]> {
-  const rows = await getPrisma().incomeCategory.findMany({
-    where: { user_id: viewerId },
-    orderBy: [{ position: 'asc' }, { id: 'asc' }]
-  })
+  const db = getPrisma()
+  let rows = await db.incomeCategory.findMany({ where: { user_id: viewerId }, orderBy: ORDER })
+  // Every user has an "Other" — see listExpenseCategoriesScoped.
+  if (!rows.some(r => r.is_other)) {
+    await db.incomeCategory.createMany({
+      data: [{ user_id: viewerId, label: 'Other', color: 'slate', position: 0, is_other: true }],
+      skipDuplicates: true
+    })
+    rows = await db.incomeCategory.findMany({ where: { user_id: viewerId }, orderBy: ORDER })
+  }
   return rows.map(toIncomeCategory)
 }
 
@@ -63,14 +74,17 @@ export async function incomeCategoryExists(viewerId: string, id: number): Promis
   return row !== null
 }
 
-// The viewer's default income category, or null when none is set. What a
+// The viewer's default income category: the one marked, else "Other". What a
 // new income falls back to when nothing of its name came before.
 export async function defaultIncomeCategory(viewerId: string): Promise<number | null> {
   const row = await getPrisma().incomeCategory.findFirst({
     where: { user_id: viewerId, is_default: true },
     select: { id: true }
   })
-  return row?.id ?? null
+  if (row) return row.id
+  // None marked: "Other", which every user has (made here if not yet).
+  const other = (await listIncomeCategoriesScoped(viewerId)).find(c => c.is_other)
+  return other?.id ?? null
 }
 
 // id → label map for the viewer's income categories. Mirrors
@@ -151,6 +165,8 @@ export async function deleteIncomeCategoryScoped(
   id: number
 ): Promise<{ deleted: number }> {
   const db = getPrisma()
+  const other = await db.incomeCategory.findFirst({ where: { id, user_id: viewerId }, select: { is_other: true } })
+  if (other?.is_other) throw new OtherCategoryFixed('delete')
   // A recurring income counts too: its next occurrence would be written
   // under a category that is gone.
   const [inUse, recurring] = await Promise.all([

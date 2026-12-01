@@ -33,7 +33,7 @@ const addPat = () => ev({ authorization: 'Bearer mm_pat_add' })
 const session = () => ev() // no bearer → session path (authenticate)
 
 function makeDb() {
-  const row = { id: 1, label: 'Taxes', percent: 25, amount: null, color: 'amber', position: 0, created_at: new Date(0) }
+  const row = { id: 1, label: 'Other', percent: 0, amount: null, color: 'slate', position: 0, is_other: true, created_at: new Date(0) }
   return {
     expenseCategory: {
       findMany: vi.fn(async () => [row]),
@@ -41,6 +41,7 @@ function makeDb() {
       create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({ ...row, id: 2, ...data })),
       updateMany: vi.fn(async () => ({ count: 1 })),
       findUniqueOrThrow: vi.fn(async () => ({ ...row, id: 2 })),
+      findFirst: vi.fn(async () => ({ is_other: false })),
       deleteMany: vi.fn(async () => ({ count: 1 }))
     },
     expense: { count: vi.fn(async () => 0) },
@@ -61,7 +62,7 @@ describe('expense-categories service — read scope', () => {
     mockResolvePat.mockResolvedValue({ userId: 'u1', scopes: ['read'] })
     const categories = await listExpenseCategories(readPat())
     expect(categories).toEqual([
-      { id: 1, label: 'Taxes', percent: 25, amount: null, color: 'amber', position: 0, created_at: new Date(0).toISOString() }
+      { id: 1, label: 'Other', percent: 0, amount: null, color: 'slate', position: 0, is_other: true, created_at: new Date(0).toISOString() }
     ])
     expect(db.expenseCategory.findMany.mock.calls[0][0].where).toEqual({ user_id: 'u1' })
   })

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type { PrismaClient } from '@prisma/client'
 import { deleteExpenseCategoryScoped } from '../../../server/utils/expense-categories'
 import { deleteIncomeCategoryScoped } from '../../../server/utils/income-categories'
-import { CategoryInUse, ExpenseCategoryNotFound } from '../../../server/utils/errors'
+import { CategoryInUse, ExpenseCategoryNotFound, OtherCategoryFixed } from '../../../server/utils/errors'
 
 // Strict reads require every transaction's category to resolve, so a
 // category can't be deleted while transactions still reference it.
@@ -15,8 +15,8 @@ function makeDb() {
   return {
     expense: { count: vi.fn(async () => 0) },
     income: { count: vi.fn(async () => 0) },
-    expenseCategory: { deleteMany: vi.fn(async () => ({ count: 1 })) },
-    incomeCategory: { deleteMany: vi.fn(async () => ({ count: 1 })) },
+    expenseCategory: { deleteMany: vi.fn(async () => ({ count: 1 })), findFirst: vi.fn(async (): Promise<{ is_other: boolean } | null> => ({ is_other: false })) },
+    incomeCategory: { deleteMany: vi.fn(async () => ({ count: 1 })), findFirst: vi.fn(async (): Promise<{ is_other: boolean } | null> => ({ is_other: false })) },
     recurringTransaction: { count: vi.fn(async () => 0) }
   }
 }
@@ -65,5 +65,16 @@ describe('deleteIncomeCategoryScoped — in-use guard', () => {
   it('deletes when nothing references it', async () => {
     db.income.count.mockResolvedValue(0)
     await expect(deleteIncomeCategoryScoped('u1', 5)).resolves.toEqual({ deleted: 5 })
+  })
+})
+
+describe('Other', () => {
+  it('cannot be deleted, from either list', async () => {
+    db.expenseCategory.findFirst.mockResolvedValue({ is_other: true })
+    db.incomeCategory.findFirst.mockResolvedValue({ is_other: true })
+    await expect(deleteExpenseCategoryScoped('u1', 9)).rejects.toBeInstanceOf(OtherCategoryFixed)
+    await expect(deleteIncomeCategoryScoped('u1', 9)).rejects.toBeInstanceOf(OtherCategoryFixed)
+    expect(db.expenseCategory.deleteMany).not.toHaveBeenCalled()
+    expect(db.incomeCategory.deleteMany).not.toHaveBeenCalled()
   })
 })

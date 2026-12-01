@@ -8,17 +8,22 @@
 // place, so an edit IS the cache update and every consumer stays fresh
 // without a watcher mirror. refresh() forces a reload for the rare
 // external-change case (another tab, MCP, …).
+import type { PlanMode } from "#shared/utils/plan";
+
 export interface SplitRule {
   id: number
   label: string
   percent: number
-  // An exact amount planned each month, or null when it plans `percent`
-  // of the income (shared/utils/plan.ts).
+  // Its amount a month, used when the plan is by amounts (planMode); its
+  // percent when by shares (shared/utils/plan.ts).
   amount: number | null
   color: string
   // The one a new expense takes when created without a category and
   // nothing of its name came before. At most one per list.
   is_default: boolean
+  // "Other": every user's, last, never deleted; its plan is what the rest
+  // leave. Also where an entry goes when nothing else is marked default.
+  is_other: boolean
 }
 
 export interface IncomeCategory {
@@ -26,6 +31,7 @@ export interface IncomeCategory {
   label: string
   color: string
   is_default: boolean
+  is_other: boolean
 }
 
 export const useCategories = () => {
@@ -35,6 +41,8 @@ export const useCategories = () => {
   const splitRules = useState<SplitRule[]>("categories_split_rules", () => []);
   const incomeCategories = useState<IncomeCategory[]>("categories_income", () => []);
   const splitLoaded = useState<boolean>("categories_split_loaded", () => false);
+  // How every expense category is planned: shares of the income or amounts.
+  const planMode = useState<PlanMode>("categories_plan_mode", () => "percent");
   const incomeLoaded = useState<boolean>("categories_income_loaded", () => false);
   const savingRule = useState<boolean>("categories_saving_rule", () => false);
   const savingCategory = useState<boolean>("categories_saving_category", () => false);
@@ -43,8 +51,9 @@ export const useCategories = () => {
   const loadSplitRules = async (force = false) => {
     if (!force && splitLoaded.value) return;
     try {
-      const data = await apiFetch<{ rules: SplitRule[] }>("/api/sales-split");
+      const data = await apiFetch<{ rules: SplitRule[], mode: PlanMode }>("/api/sales-split");
       splitRules.value = data.rules ?? [];
+      planMode.value = data.mode ?? "percent";
       splitLoaded.value = true;
     } catch { /* leave cache as-is; a later ensure retries while unloaded */ }
   };
@@ -65,11 +74,12 @@ export const useCategories = () => {
   // Seed both lists from data fetched elsewhere (e.g. the /api/overview
   // BFF) and mark them loaded, so the fetch-once cache treats them as
   // populated and no extra per-list request is made.
-  const hydrate = (data: { splitRules?: SplitRule[], incomeCategories?: IncomeCategory[] }) => {
+  const hydrate = (data: { splitRules?: SplitRule[], incomeCategories?: IncomeCategory[], planMode?: PlanMode }) => {
     if (data.splitRules) {
       splitRules.value = data.splitRules;
       splitLoaded.value = true;
     }
+    if (data.planMode) planMode.value = data.planMode;
     if (data.incomeCategories) {
       incomeCategories.value = data.incomeCategories;
       incomeLoaded.value = true;
@@ -93,8 +103,20 @@ export const useCategories = () => {
   const updateRule = (rule: SplitRule) =>
     apiFetch(`/api/sales-split/${rule.id}`, {
       method: "PUT",
-      body: { label: rule.label, percent: rule.percent, amount: rule.amount },
+      // Other's plan is what the rest leave, not its own: only its name goes.
+      body: rule.is_other ? { label: rule.label } : { label: rule.label, percent: rule.percent, amount: rule.amount },
     });
+
+  // Plan every category by shares or by amounts. Going to amounts, each
+  // category without one starts at what its share comes to of `income`.
+  const setPlanMode = async (mode: PlanMode, income: number) => {
+    const data = await apiFetch<{ rules: SplitRule[], mode: PlanMode }>("/api/sales-split/mode", {
+      method: "PUT",
+      body: { mode, income },
+    });
+    splitRules.value = data.rules;
+    planMode.value = data.mode;
+  };
 
   const removeRule = async (id: number) => {
     await apiFetch(`/api/sales-split/${id}`, { method: "DELETE" });
@@ -171,6 +193,8 @@ export const useCategories = () => {
     categoryHex(categoriesFor(type).find((c) => c.id === id)?.color);
 
   return {
+    planMode,
+    setPlanMode,
     splitRules,
     incomeCategories,
     categoriesFor,

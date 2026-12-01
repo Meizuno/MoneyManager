@@ -33,6 +33,8 @@ export type IncomeCategory = {
   position: number
   // The category a new income falls back to — see resolveCategoryScoped.
   is_default: boolean
+  // "Other": every user's, last, never deleted.
+  is_other: boolean
   created_at: string
 }
 

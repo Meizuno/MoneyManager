@@ -1,4 +1,4 @@
 export default defineEventHandler(async (event) => {
-  const rules = await listExpenseCategories(event)
-  return { rules }
+  const [rules, mode] = await Promise.all([listExpenseCategories(event), readPlanMode(event)])
+  return { rules, mode }
 })

@@ -1,3 +1,4 @@
+import type { PlanMode } from '../utils/plan'
 import type { MonthTotals, Transaction, TransactionSummary } from './transaction'
 import type { ExpenseCategory } from './expense-category'
 import type { IncomeCategory } from './income-category'
@@ -15,6 +16,8 @@ export type OverviewResponse = {
   items: Transaction[]
   summary: TransactionSummary
   splitRules: ExpenseCategory[]
+  // How splitRules are planned: shares of the income or exact amounts.
+  planMode: PlanMode
   incomeCategories: IncomeCategory[]
   trend: MonthTotals[]
 }

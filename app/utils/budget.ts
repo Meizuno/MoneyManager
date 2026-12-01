@@ -1,11 +1,11 @@
 import type { Transaction } from "#shared/schemas/transaction";
-import { allocation, plannedAmount } from "#shared/utils/plan";
+import { allocation, plannedAmounts, type PlanMode } from "#shared/utils/plan";
 import type { IncomeCategory, SplitRule } from "~/composables/useCategories";
 import { categoryHex } from "./colors";
 
 // The overview's arithmetic, kept out of the components so it can be
-// tested on its own. Every expense category plans a share of the
-// period's income or an exact amount (shared/utils/plan.ts); the budget
+// tested on its own. The expense categories plan shares of the period's
+// income or exact amounts, all one way (shared/utils/plan.ts); the budget
 // compares that with what was spent.
 
 export type BudgetRow = {
@@ -34,13 +34,14 @@ function sumByCategory(transactions: Transaction[], type: Transaction["type"]) {
 }
 
 /** Each expense category, in the user's order: what it plans out of `income`, and what was spent. */
-export function budgetRows(categories: SplitRule[], transactions: Transaction[], income: number): BudgetRow[] {
+export function budgetRows(categories: SplitRule[], transactions: Transaction[], income: number, mode: PlanMode = "percent"): BudgetRow[] {
   const spent = sumByCategory(transactions, "expense");
-  return categories.map(c => ({
+  const planned = plannedAmounts(categories, income, mode);
+  return categories.map((c, i) => ({
     id: c.id,
     label: c.label,
     color: categoryHex(c.color),
-    planned: plannedAmount(c, income),
+    planned: planned[i]!,
     spent: cents(spent.get(c.id) ?? 0),
   }));
 }
@@ -57,14 +58,11 @@ export function incomeRows(categories: IncomeCategory[], transactions: Transacti
 }
 
 /** The part of the income no expense category plans for, when there is one. */
-export function unallocated(categories: SplitRule[], income: number): { percent: number; amount: number } | null {
-  const plan = allocation(categories, income);
-  if (income > 0) {
-    if (plan.unallocated <= 0) return null;
-    return { percent: Math.round((plan.unallocated / income) * 1000) / 10, amount: plan.unallocated };
-  }
-  // No income yet: the shares still say how much of it is spoken for, but
-  // an exact amount has nothing to be a share of, so then nothing is said.
-  const percent = 100 - plan.sharePercent;
-  return percent > 0 && plan.fixed === 0 ? { percent, amount: 0 } : null;
+// By shares, "Other" takes whatever the rest leave, so nothing is; by
+// amounts, what they leave of the income is.
+export function unallocated(categories: SplitRule[], income: number, mode: PlanMode = "percent"): { percent: number; amount: number } | null {
+  if (mode === "percent" || income <= 0) return null;
+  const plan = allocation(categories, income, mode);
+  if (plan.unallocated <= 0) return null;
+  return { percent: Math.round((plan.unallocated / income) * 1000) / 10, amount: plan.unallocated };
 }

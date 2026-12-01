@@ -1,57 +1,68 @@
-// How an expense category's plan turns into money for a month — one rule for
-// the overview's budget, the plan page and the MCP preview.
+// How the expense categories' plan turns into money for a month — one rule
+// for the overview's budget, the plan page and the MCP preview.
 //
-// A category plans either a share of the month's income (`percent`) or an
-// exact amount (`amount`, set): rent, a loan, a subscription. A share is
-// always of the whole income, as it was before amounts existed, so a plan
-// made of shares means what it meant; an exact amount is simply taken out of
-// what is left unplanned.
+// A user plans every category the same way (BudgetPlan.mode):
+//   - 'percent': each a share of the month's income. "Other" takes what the
+//     rest leave of 100%, so a plan by shares always adds up to the income
+//     (or says by how much it is over);
+//   - 'amount': each an exact amount a month — rent, a loan, a subscription.
+//     "Other" has none, and what the amounts leave of the income is
+//     unallocated.
+// Never a mix: a share of an income and a sum of amounts do not add up to
+// anything a person can check at a glance.
+
+export const PLAN_MODES = ['percent', 'amount'] as const
+export type PlanMode = (typeof PLAN_MODES)[number]
 
 export type PlannedCategory = {
   // Decimals arrive as strings from Prisma when they are not converted first.
   percent: number | string
   amount: number | string | null
+  is_other?: boolean
 }
 
 const cents = (n: number) => Math.round(n * 100) / 100
+const tenths = (n: number) => Math.round(n * 10) / 10
 
-/** Whether the category plans an exact amount rather than a share. */
-export function isFixed(c: PlannedCategory): boolean {
-  return c.amount !== null && c.amount !== undefined
+/** The shares of every category but "Other", added up (in percent). */
+export function sharePercent(categories: PlannedCategory[]): number {
+  return Math.round(categories.filter(c => !c.is_other).reduce((s, c) => s + Number(c.percent), 0) * 100) / 100
 }
 
-/** What the category plans out of a month with `income`: its amount, or its share of the income. */
-export function plannedAmount(c: PlannedCategory, income: number): number {
-  return isFixed(c) ? cents(Number(c.amount)) : cents((income * Number(c.percent)) / 100)
+/** What "Other" gets in a plan by shares: what the rest leave of 100%. */
+export function otherPercent(categories: PlannedCategory[]): number {
+  return Math.max(0, Math.round((100 - sharePercent(categories)) * 100) / 100)
+}
+
+/** What each category plans out of a month with `income`, in the categories' order. */
+export function plannedAmounts(categories: PlannedCategory[], income: number, mode: PlanMode): number[] {
+  const rest = otherPercent(categories)
+  return categories.map((c) => {
+    if (mode === 'amount') return c.is_other ? 0 : cents(Number(c.amount ?? 0))
+    return cents((income * (c.is_other ? rest : Number(c.percent))) / 100)
+  })
 }
 
 export type Allocation = {
   /** Money planned by every category together. */
   planned: number
-  /** Of which, the exact amounts. */
-  fixed: number
-  /** The shares of the categories that plan one, added up (in percent). */
-  sharePercent: number
-  /** What is planned, as a percent of the income; null when there is no income to be a share of. */
+  /** What is planned, as a percent of the income; null with no income to be a share of. */
   percent: number | null
   /** The income no category plans for; below zero when the plan is more than the income. */
   unallocated: number
 }
 
 /** How a month's `income` is split by the plan, all categories together. */
-export function allocation(categories: PlannedCategory[], income: number): Allocation {
-  let fixed = 0
-  let sharePercent = 0
-  for (const c of categories) {
-    if (isFixed(c)) fixed += Number(c.amount)
-    else sharePercent += Number(c.percent)
+export function allocation(categories: PlannedCategory[], income: number, mode: PlanMode): Allocation {
+  const planned = cents(plannedAmounts(categories, income, mode).reduce((s, n) => s + n, 0))
+  if (mode === 'percent') {
+    // "Other" makes it 100% unless the rest are already more.
+    const percent = Math.max(100, sharePercent(categories))
+    return { planned, percent, unallocated: cents(income - (income * percent) / 100) }
   }
-  const planned = cents(categories.reduce((s, c) => s + plannedAmount(c, income), 0))
   return {
     planned,
-    fixed: cents(fixed),
-    sharePercent: Math.round(sharePercent * 100) / 100,
-    percent: income > 0 ? Math.round((planned / income) * 1000) / 10 : null,
+    percent: income > 0 ? tenths((planned / income) * 100) : null,
     unallocated: cents(income - planned)
   }
 }

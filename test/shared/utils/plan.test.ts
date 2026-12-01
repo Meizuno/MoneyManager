@@ -1,52 +1,44 @@
 import { describe, it, expect } from 'vitest'
-import { allocation, isFixed, plannedAmount } from '../../../shared/utils/plan'
+import { allocation, otherPercent, plannedAmounts, sharePercent } from '../../../shared/utils/plan'
 
-const share = (percent: number) => ({ percent, amount: null })
-const fixed = (amount: number, percent = 10) => ({ percent, amount })
+const cat = (percent: number, amount: number | null = null) => ({ percent, amount, is_other: false })
+const other = { percent: 0, amount: null, is_other: true }
 
-describe('what a category plans', () => {
-  it('is its share of the income, or its exact amount whatever the income', () => {
-    expect(plannedAmount(share(25), 40000)).toBe(10000)
-    expect(plannedAmount(fixed(15000), 40000)).toBe(15000)
-    expect(plannedAmount(fixed(15000), 0)).toBe(15000)
-    expect(plannedAmount(share(25), 0)).toBe(0)
+describe('a plan by shares', () => {
+  const plan = [cat(25), cat(14), other]
+
+  it('gives Other what the rest leave of 100%', () => {
+    expect(sharePercent(plan)).toBe(39)
+    expect(otherPercent(plan)).toBe(61)
+    expect(plannedAmounts(plan, 1000, 'percent')).toEqual([250, 140, 610])
   })
 
-  it('reads decimals that arrive as strings, and keeps whole cents', () => {
-    expect(plannedAmount({ percent: '12.5', amount: null }, 333)).toBe(41.63)
-    expect(plannedAmount({ percent: '0', amount: '1499.90' }, 0)).toBe(1499.9)
+  it('so it always speaks for the whole income, unless the rest are over', () => {
+    expect(allocation(plan, 1000, 'percent')).toEqual({ planned: 1000, percent: 100, unallocated: 0 })
+    const over = [cat(70), cat(50), other]
+    expect(otherPercent(over)).toBe(0)
+    expect(allocation(over, 1000, 'percent')).toEqual({ planned: 1200, percent: 120, unallocated: -200 })
   })
 
-  it('an amount of zero is an exact amount, not a share', () => {
-    expect(isFixed(fixed(0))).toBe(true)
-    expect(plannedAmount(fixed(0, 50), 1000)).toBe(0)
+  it('ignores the amounts it also keeps', () => {
+    expect(plannedAmounts([cat(10, 9999), other], 1000, 'percent')).toEqual([100, 900])
+  })
+
+  it('reads decimals that arrive as strings', () => {
+    expect(plannedAmounts([{ percent: '12.5', amount: null }], 333, 'percent')).toEqual([41.63])
   })
 })
 
-describe('how a month is split', () => {
-  it('takes shares of the whole income and exact amounts out of what is left', () => {
-    expect(allocation([share(20), fixed(15000), share(10)], 50000)).toEqual({
-      planned: 30000,
-      fixed: 15000,
-      sharePercent: 30,
-      percent: 60,
-      unallocated: 20000
-    })
+describe('a plan by amounts', () => {
+  const plan = [cat(25, 15000), cat(14, null), other]
+
+  it('plans each amount whatever the income; Other and a category without one plan nothing', () => {
+    expect(plannedAmounts(plan, 0, 'amount')).toEqual([15000, 0, 0])
   })
 
-  it('says when the plan is more than the income', () => {
-    const plan = allocation([fixed(30000), share(50)], 50000)
-    expect(plan.unallocated).toBe(-5000)
-    expect(plan.percent).toBe(110)
-  })
-
-  it('has no percent of an income that is not there', () => {
-    expect(allocation([fixed(1000), share(40)], 0)).toEqual({
-      planned: 1000,
-      fixed: 1000,
-      sharePercent: 40,
-      percent: null,
-      unallocated: -1000
-    })
+  it('leaves the rest of the income unallocated, or says by how much it is over', () => {
+    expect(allocation(plan, 50000, 'amount')).toEqual({ planned: 15000, percent: 30, unallocated: 35000 })
+    expect(allocation(plan, 10000, 'amount')).toEqual({ planned: 15000, percent: 150, unallocated: -5000 })
+    expect(allocation(plan, 0, 'amount').percent).toBeNull()
   })
 })

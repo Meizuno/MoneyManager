@@ -63,10 +63,9 @@ model ExpenseCategory {
   user_id    String
   label      String
   percent    Decimal  @db.Decimal(5, 2)
-  // An exact amount planned each month, in the user's own currency, in
-  // place of a share of the income: rent, a loan, a subscription. Null is a
-  // share (`percent`); `percent` is kept either way, so switching back
-  // finds the share it had.
+  // The exact amount planned each month, in the user's own currency, when
+  // the user plans by amounts (BudgetPlan.mode); `percent` when by shares.
+  // Both are kept, so switching back finds what was there.
   amount     Decimal? @db.Decimal(10, 2)
   color      String
   position   Int      @default(0)
@@ -75,10 +74,26 @@ model ExpenseCategory {
   // user — kept so by setDefault in server/utils/expense-categories.ts,
   // which clears the old one in the same transaction.
   is_default Boolean  @default(false)
+  // "Other": every user has one, made on the first read, never deleted,
+  // always listed last. One per user — a partial unique index in migration
+  // 0011, which Prisma cannot express. In a plan by shares it takes what the
+  // others leave of 100%; in a plan by amounts it has none.
+  is_other   Boolean  @default(false)
   created_at DateTime @default(now())
 
   @@index([user_id])
   @@map("expense_categories")
+}
+
+// How a user plans the expense categories, all of them at once: each a
+// share of the month's income, or each an exact amount. No row is a plan by
+// shares, which is what every user had before there was a choice.
+model BudgetPlan {
+  user_id    String   @id
+  mode       String   @default("percent")
+  updated_at DateTime @default(now()) @updatedAt
+
+  @@map("budget_plans")
 }
 
 model IncomeCategory {
@@ -89,6 +104,8 @@ model IncomeCategory {
   position   Int      @default(0)
   // See ExpenseCategory.is_default — the same, for income.
   is_default Boolean  @default(false)
+  // See ExpenseCategory.is_other — the same, for income, with no plan.
+  is_other   Boolean  @default(false)
   created_at DateTime @default(now())
 
   @@index([user_id])

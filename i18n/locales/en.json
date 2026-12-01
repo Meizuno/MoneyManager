@@ -145,7 +145,7 @@
   "plan": {
     "pageTitle": "Budget — Money Manager",
     "title": "Budget plan",
-    "description": "Give every expense category a share of each month's income, or an exact amount for what costs the same every month: rent, a loan, a subscription. The overview measures each month's spending against this plan.",
+    "description": "Plan every expense category the same way — each a share of the month's income, or each an exact amount — and Other takes what is left. The overview measures each month's spending against this plan.",
     "allocated": "Income allocated",
     "unallocated": "{percent}% unallocated",
     "basedOn": "Amounts from {month}'s income, {amount}",
@@ -153,7 +153,7 @@
     "overLimitTitle": "More than 100% planned",
     "overLimitDesc": "The categories add up to {percent}% more than the income. Lower some shares or amounts so the plan fits.",
     "expenseTitle": "Expense categories",
-    "expenseDesc": "A share of the income, or an exact amount, each month",
+    "expenseDesc": "A share of the income each month",
     "incomeTitle": "Income categories",
     "incomeDesc": "Where income comes from",
     "noExpense": "No expense categories yet.",
@@ -165,7 +165,7 @@
     "drag": "Drag to reorder",
     "default": "Default category",
     "makeDefault": "Make it the default",
-    "defaultHint": "★ marks the default: a new entry with no category goes there unless the same name had another one before.",
+    "defaultHint": "★ marks the default: a new entry with no category goes there unless the same name had another one before. With none marked, it goes to Other.",
     "newExpenseCategory": "New category",
     "newIncomeCategory": "New category",
     "toast": {
@@ -175,12 +175,17 @@
       "defaultError": "Couldn't change the default category",
       "reorderError": "Couldn't save the new order"
     },
-    "planAs": "Plan as",
-    "asShare": "A share of the month's income",
-    "asAmount": "An exact amount each month",
+    "planAs": "Plan by",
     "amount": "Amount each month",
     "ofIncome": "{percent}% of income",
-    "plusFixed": "+ {amount} in exact amounts"
+    "expenseDescAmounts": "An exact amount each month",
+    "byShares": "Shares, %",
+    "byAmounts": "Amounts, {currency}",
+    "unallocatedAmount": "{amount} unallocated",
+    "overIncomeTitle": "More than the income planned",
+    "overIncomeDesc": "The amounts add up to {amount} more than this month's income.",
+    "otherRest": "Other gets what the other categories leave of 100%.",
+    "otherNoAmount": "Other has no amount: what the amounts leave of the income is unallocated."
   },
   "login": {
     "pageTitle": "Sign in — Money Manager",

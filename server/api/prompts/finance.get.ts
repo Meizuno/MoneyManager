@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
   const dateFrom = isFullYear ? new Date(`${year}-01-01`) : new Date(`${year}-${String(month).padStart(2, '0')}-01`)
   const dateTo = isFullYear ? new Date(`${year}-12-31`) : new Date(year, month, 0)
 
-  const [expenses, incomes, expenseCategories, incomeCategories] = await Promise.all([
+  const [expenses, incomes, expenseCategories, incomeCategories, planMode] = await Promise.all([
     db.expense.findMany({
       where: { user_id: userId, date: { gte: dateFrom, lte: dateTo } },
       orderBy: { date: 'desc' }
@@ -20,11 +20,17 @@ export default defineEventHandler(async (event) => {
       where: { user_id: userId, date: { gte: dateFrom, lte: dateTo } },
       orderBy: { date: 'desc' }
     }),
-    db.expenseCategory.findMany({ where: { user_id: userId }, orderBy: { position: 'asc' } }),
-    db.incomeCategory.findMany({ where: { user_id: userId }, orderBy: { position: 'asc' } })
+    // Through the lists, which make sure "Other" is there and put it last.
+    listExpenseCategoriesScoped(userId),
+    listIncomeCategoriesScoped(userId),
+    planModeScoped(userId)
   ])
 
   return {
+    // How expenseCategories are planned: 'percent' (each its percent of
+    // the month's income, "Other" what the rest leave of 100%) or 'amount'
+    // (each its amount a month, "Other" none).
+    planMode,
     expenses: expenses.map(e => ({
       id: e.id,
       date: e.date.toISOString().slice(0, 10),
@@ -46,14 +52,15 @@ export default defineEventHandler(async (event) => {
       label: c.label,
       color: c.color,
       percent: Number(c.percent),
-      // An exact amount a month, or null when the category plans `percent`.
-      amount: c.amount === null ? null : Number(c.amount),
+      amount: c.amount,
+      is_other: c.is_other,
       position: c.position
     })),
     incomeCategories: incomeCategories.map(c => ({
       id: c.id,
       label: c.label,
       color: c.color,
+      is_other: c.is_other,
       position: c.position
     }))
   }

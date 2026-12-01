@@ -5,7 +5,7 @@ import type {
   UpdateExpenseCategoryInput
 } from '#shared/schemas/expense-category'
 import { getPrisma } from './db'
-import { CategoryInUse, ExpenseCategoryNotFound } from './errors'
+import { CategoryInUse, ExpenseCategoryNotFound, OtherCategoryFixed } from './errors'
 import { nextColor } from './salesSplitColors'
 
 // Single home for expense-category (sales-split rule) data-access.
@@ -20,6 +20,7 @@ type DbRow = {
   color: string
   position: number
   is_default: boolean
+  is_other: boolean
   created_at: Date
 }
 
@@ -34,16 +35,34 @@ function toExpenseCategory(row: DbRow): ExpenseCategory {
     color: row.color,
     position: row.position,
     is_default: row.is_default,
+    is_other: row.is_other ?? false,
     created_at: row.created_at.toISOString()
   }
 }
 
+// "Other" last, whatever the positions say: it is where the plan's rest goes.
+const ORDER = [{ is_other: 'asc' as const }, { position: 'asc' as const }, { id: 'asc' as const }]
+
 export async function listExpenseCategoriesScoped(viewerId: string): Promise<ExpenseCategory[]> {
-  const rows = await getPrisma().expenseCategory.findMany({
-    where: { user_id: viewerId },
-    orderBy: [{ position: 'asc' }, { id: 'asc' }]
-  })
+  const db = getPrisma()
+  let rows = await db.expenseCategory.findMany({ where: { user_id: viewerId }, orderBy: ORDER })
+  // Every user has an "Other"; one that has none yet (a new user, or one
+  // from before) gets it on this read. Two reads at once both try, and the
+  // partial unique index (migration 0011) lets one of them in.
+  if (!rows.some(r => r.is_other)) {
+    await db.expenseCategory.createMany({
+      data: [{ user_id: viewerId, label: 'Other', percent: 0, color: 'slate', position: 0, is_other: true }],
+      skipDuplicates: true
+    })
+    rows = await db.expenseCategory.findMany({ where: { user_id: viewerId }, orderBy: ORDER })
+  }
   return rows.map(toExpenseCategory)
+}
+
+// Whether `id` is the viewer's "Other" — refused where Other is fixed.
+async function isOther(viewerId: string, id: number): Promise<boolean> {
+  const row = await getPrisma().expenseCategory.findFirst({ where: { id, user_id: viewerId }, select: { is_other: true } })
+  return row?.is_other === true
 }
 
 // Apply a new ordering: position = index in `ids`. Each update is scoped by
@@ -72,14 +91,17 @@ export async function expenseCategoryExists(viewerId: string, id: number): Promi
   return row !== null
 }
 
-// The viewer's default expense category, or null when none is set. What a
+// The viewer's default expense category: the one marked, else "Other". What a
 // new expense falls back to when nothing of its name came before.
 export async function defaultExpenseCategory(viewerId: string): Promise<number | null> {
   const row = await getPrisma().expenseCategory.findFirst({
     where: { user_id: viewerId, is_default: true },
     select: { id: true }
   })
-  return row?.id ?? null
+  if (row) return row.id
+  // None marked: "Other", which every user has (made here if not yet).
+  const other = (await listExpenseCategoriesScoped(viewerId)).find(c => c.is_other)
+  return other?.id ?? null
 }
 
 // id → label map for the viewer's expense categories. Used by the
@@ -128,6 +150,9 @@ export async function updateExpenseCategoryScoped(
     ...(input.is_default !== undefined ? { is_default: input.is_default } : {})
   }
   const db = getPrisma()
+  if ((input.percent !== undefined || input.amount !== undefined) && (await isOther(viewerId, id))) {
+    throw new OtherCategoryFixed('plan')
+  }
   // Becoming the default takes the mark off whichever category had it, in
   // the same transaction, so a user never has two. Ownership is checked
   // first: a stranger's id must not clear this user's default on its way
@@ -158,6 +183,7 @@ export async function deleteExpenseCategoryScoped(
   id: number
 ): Promise<{ deleted: number }> {
   const db = getPrisma()
+  if (await isOther(viewerId, id)) throw new OtherCategoryFixed('delete')
   // Refuse to delete a category still referenced by expense transactions —
   // category reads are strict, so orphaning a reference would break them.
   // A recurring expense counts too: its next occurrence would be written

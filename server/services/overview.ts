@@ -6,6 +6,7 @@ import { addMonths, monthOf } from '#shared/utils/months'
 import { listTransactionsScoped, monthlyTotalsScoped, summarizeItems } from '../utils/transactions'
 import { listExpenseCategoriesScoped } from '../utils/expense-categories'
 import { listIncomeCategoriesScoped } from '../utils/income-categories'
+import { planModeScoped } from '../utils/budget-plan'
 
 // Backend-for-frontend for the overview page: authorize the `read` scope
 // once, then run the reads in parallel in-process. This replaces the
@@ -26,10 +27,11 @@ export async function getOverview(event: H3Event, query: ListTransactionsQuery):
     expense: new Map(expense.map(c => [c.id, c.label])),
     income: new Map(income.map(c => [c.id, c.label]))
   }))
-  const [items, [splitRules, incomeCategories], trend] = await Promise.all([
+  const [items, [splitRules, incomeCategories], trend, planMode] = await Promise.all([
     listTransactionsScoped(userId, query, labels),
     categories,
-    monthlyTotalsScoped(userId, addMonths(lastMonth, -11), lastMonth)
+    monthlyTotalsScoped(userId, addMonths(lastMonth, -11), lastMonth),
+    planModeScoped(userId)
   ])
-  return { items, summary: summarizeItems(items), splitRules, incomeCategories, trend }
+  return { items, summary: summarizeItems(items), splitRules, incomeCategories, trend, planMode }
 }

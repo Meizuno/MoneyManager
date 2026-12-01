@@ -7,8 +7,8 @@ const tx = (type: 'income' | 'expense', category: number, amount: number, id = M
 })
 
 const rules = [
-  { id: 1, label: 'Rent', percent: 25, amount: null, color: 'cyan', is_default: false },
-  { id: 2, label: 'Groceries', percent: 14, amount: null, color: 'emerald', is_default: false }
+  { id: 1, label: 'Rent', percent: 25, amount: null, color: 'cyan', is_default: false, is_other: false },
+  { id: 2, label: 'Groceries', percent: 14, amount: null, color: 'emerald', is_default: false, is_other: false }
 ]
 
 describe('budgetRows', () => {
@@ -26,14 +26,15 @@ describe('budgetRows', () => {
     expect(rows.every(r => r.spent === 0)).toBe(true)
   })
 
-  it('plans an exact amount as it is, whatever the income', () => {
-    const rent = { id: 1, label: 'Rent', percent: 25, amount: 15000, color: 'cyan', is_default: false }
-    expect(budgetRows([rent], [tx('expense', 1, 15000)], 79100)[0]).toMatchObject({ planned: 15000, spent: 15000 })
-    expect(budgetRows([rent], [], 0)[0]!.planned).toBe(15000)
+  it('by amounts plans each amount as it is, whatever the income', () => {
+    const rent = { id: 1, label: 'Rent', percent: 25, amount: 15000, color: 'cyan', is_default: false, is_other: false }
+    expect(budgetRows([rent], [tx('expense', 1, 15000)], 79100, 'amount')[0]).toMatchObject({ planned: 15000, spent: 15000 })
+    expect(budgetRows([rent], [], 0, 'amount')[0]!.planned).toBe(15000)
+    expect(budgetRows([rent], [], 79100, 'percent')[0]!.planned).toBe(19775)
   })
 
   it('accepts percents that arrive as strings (Prisma decimals)', () => {
-    const rows = budgetRows([{ id: 1, label: 'Rent', percent: '25.00' as unknown as number, amount: null, color: 'cyan', is_default: false }], [], 1000)
+    const rows = budgetRows([{ id: 1, label: 'Rent', percent: '25.00' as unknown as number, amount: null, color: 'cyan', is_default: false, is_other: false }], [], 1000)
     expect(rows[0]!.planned).toBe(250)
   })
 })
@@ -49,24 +50,16 @@ describe('incomeRows', () => {
 })
 
 describe('unallocated', () => {
-  it('is what no category plans for', () => {
-    expect(unallocated(rules, 1000)).toEqual({ percent: 61, amount: 610 })
+  const other = { id: 9, label: 'Other', percent: 0, amount: null, color: 'slate', is_default: false, is_other: true }
+
+  it('by shares is never anything: Other takes the rest', () => {
+    expect(unallocated([...rules, other], 1000, 'percent')).toBeNull()
   })
 
-  it('is nothing when the plan uses all of it or more', () => {
-    expect(unallocated([{ id: 1, label: 'All', percent: 100, amount: null, color: 'cyan', is_default: false }], 1000)).toBeNull()
-    expect(unallocated([{ id: 1, label: 'Too much', percent: 120, amount: null, color: 'cyan', is_default: false }], 1000)).toBeNull()
-  })
-
-  it('counts exact amounts against the income too', () => {
-    const withRent = [...rules, { id: 3, label: 'Loan', percent: 0, amount: 110, color: 'amber', is_default: false }]
-    expect(unallocated(withRent, 1000)).toEqual({ percent: 50, amount: 500 })
-    expect(unallocated(withRent, 150)).toBeNull()
-  })
-
-  it('with no income says only what the shares leave, and nothing beside an exact amount', () => {
-    expect(unallocated(rules, 0)).toEqual({ percent: 61, amount: 0 })
-    const loan = { id: 3, label: 'Loan', percent: 0, amount: 110, color: 'amber', is_default: false }
-    expect(unallocated([...rules, loan], 0)).toBeNull()
+  it('by amounts is what they leave of the income', () => {
+    const byAmount = [{ ...rules[0]!, amount: 300 }, { ...rules[1]!, amount: 200 }, other]
+    expect(unallocated(byAmount, 1000, 'amount')).toEqual({ percent: 50, amount: 500 })
+    expect(unallocated(byAmount, 400, 'amount')).toBeNull()
+    expect(unallocated(byAmount, 0, 'amount')).toBeNull()
   })
 })

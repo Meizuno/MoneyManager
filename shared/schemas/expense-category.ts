@@ -13,9 +13,9 @@ const percentSchema = z.coerce.number()
     message: 'Percent must be a number between 0 and 100'
   })
 
-// An exact amount a month instead of a share, or null for a share. Null is
-// matched first: z.coerce would turn it into 0, a real (if odd) amount.
-// The ceiling is what DECIMAL(10, 2) holds.
+// The exact amount a month, used when the user plans by amounts (the plan's
+// mode, shared/utils/plan.ts), or null. Null is matched first: z.coerce would
+// turn it into 0, a real amount. The ceiling is what DECIMAL(10, 2) holds.
 const amountSchema = z.union([
   z.null(),
   z.coerce.number().refine(n => Number.isFinite(n) && n >= 0 && n <= 99_999_999.99, {
@@ -28,7 +28,7 @@ export const createExpenseCategorySchema = z.object({
   // Default 10% so a brand-new rule shows up at the same size the old
   // handler used when the client omitted percent.
   percent: percentSchema.default(10),
-  // Set: the category plans this much each month and `percent` waits.
+  // Used when the user plans by amounts; `percent` when by shares.
   amount: amountSchema.default(null)
 })
 export type CreateExpenseCategoryInput = z.infer<typeof createExpenseCategorySchema>
@@ -38,7 +38,6 @@ export type CreateExpenseCategoryInput = z.infer<typeof createExpenseCategorySch
 export const updateExpenseCategorySchema = z.object({
   label: z.string().trim().min(1, 'Label is required').max(100).optional(),
   percent: percentSchema.optional(),
-  // A number makes it an exact amount; null makes it a share again.
   amount: amountSchema.optional(),
   // true makes it the default (and the previous default stops being one);
   // false leaves the user with none.
@@ -52,15 +51,28 @@ export type ExpenseCategory = {
   id: number
   label: string
   percent: number
-  // The exact amount it plans each month, or null when it plans `percent`
-  // of the income.
+  // What it plans each month when the user plans by amounts (null: none
+  // yet); `percent` is what it plans when by shares.
   amount: number | null
+  // "Other": every user's, last, never deleted; its plan is what the rest
+  // leave (shared/utils/plan.ts).
+  is_other: boolean
   color: string
   position: number
   // The category a new expense falls back to — see resolveCategoryScoped.
   is_default: boolean
   created_at: string
 }
+
+// How the user plans every expense category at once — PUT
+// /api/sales-split/mode. Switching to amounts gives each category that has
+// none yet what its share comes to of `income` (this month's, as the plan
+// page shows it); its share stays, for switching back.
+export const setPlanModeSchema = z.object({
+  mode: z.enum(['percent', 'amount']),
+  income: z.coerce.number().refine(n => Number.isFinite(n) && n >= 0, { message: 'Income must be a number of at least 0' }).default(0)
+})
+export type SetPlanModeInput = z.infer<typeof setPlanModeSchema>
 
 // Reorder — the desired full ordering of category ids; the service assigns
 // position = array index. Structural mutation (full-access only).

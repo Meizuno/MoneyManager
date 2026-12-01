@@ -161,12 +161,11 @@ describe('createTransactionScoped — a category left out', () => {
     expect(db.expense.create.mock.calls[0][0].data.category).toBe(4)
   })
 
-  it('refuses, and writes nothing, when there is neither', async () => {
-    categoriesAre(db.expenseCategory, [{ id: 3 }])
-    await expect(
-      createTransactionScoped('u1', { ...base, type: 'expense' })
-    ).rejects.toBeInstanceOf(CategoryRequired)
-    expect(db.expense.create).not.toHaveBeenCalled()
+  it('goes to Other when there is neither history nor a marked default', async () => {
+    categoriesAre(db.expenseCategory, [{ id: 3 }, { id: 6 }])
+    db.expenseCategory.findMany.mockResolvedValue([{ ...{ id: 6, label: 'Other', color: 'slate', position: 0, is_default: false, is_other: true, created_at: new Date(0) }, percent: 0, amount: null }] as never)
+    await createTransactionScoped('u1', { ...base, type: 'expense' })
+    expect(db.expense.create.mock.calls[0][0].data.category).toBe(6)
   })
 
   it('never looks anything up when a category is given', async () => {
@@ -192,9 +191,10 @@ describe('resolveCategoryScoped', () => {
     expect(db.expense.findFirst).not.toHaveBeenCalled()
   })
 
-  it('is null when there is neither', async () => {
+  it('is Other when there is neither', async () => {
     categoriesAre(db.incomeCategory, [{ id: 5 }])
-    expect(await resolveCategoryScoped('u1', 'income', 'Bonus')).toBeNull()
+    db.incomeCategory.findMany.mockResolvedValue([{ id: 6, label: 'Other', color: 'slate', position: 0, is_default: false, is_other: true, created_at: new Date(0) }] as never)
+    expect(await resolveCategoryScoped('u1', 'income', 'Bonus')).toEqual({ id: 6, source: 'default' })
   })
 })
 

@@ -6,7 +6,7 @@ import {
   materializeDue,
   updateRecurringScoped
 } from '../../../server/utils/recurring'
-import { CategoryRequired, RecurringNotFound } from '../../../server/utils/errors'
+import { RecurringNotFound } from '../../../server/utils/errors'
 
 // Recurring transactions against an in-memory fake Prisma: which
 // occurrences get written, under which category, and how a rule moves on.
@@ -181,10 +181,12 @@ describe('createRecurringScoped', () => {
     expect((await createRecurringScoped('u1', { ...base, name: 'Gym' }, '2026-10-01')).category.id).toBe(4)
   })
 
-  it('refuses when there is no category to be had', async () => {
-    await expect(createRecurringScoped('u1', { ...base, type: 'income', name: 'Bonus' }, '2026-10-01'))
-      .rejects.toBeInstanceOf(CategoryRequired)
-    expect(db.recurringTransaction.create).not.toHaveBeenCalled()
+  it('falls back to Other when no default is marked', async () => {
+    db.incomeCategory.findFirst.mockImplementation((async ({ where }: { where: { id?: number } }) =>
+      where.id === 6 ? { id: 6 } : null) as never)
+    db.incomeCategory.findMany.mockResolvedValue([{ id: 6, label: 'Other', color: 'slate', position: 0, is_default: false, is_other: true, created_at: new Date(0) }] as never)
+    const rule = await createRecurringScoped('u1', { ...base, type: 'income', name: 'Bonus' }, '2026-10-01')
+    expect(rule.category).toEqual({ id: 6, label: 'Other' })
   })
 })
 

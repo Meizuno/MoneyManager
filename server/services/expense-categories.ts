@@ -4,6 +4,8 @@ import type {
   CreateExpenseCategoryInput,
   UpdateExpenseCategoryInput
 } from '#shared/schemas/expense-category'
+import type { PlanMode } from '#shared/utils/plan'
+import { planModeScoped, setPlanModeScoped } from '../utils/budget-plan'
 import { authorize } from '../utils/principal'
 import {
   createExpenseCategoryScoped,
@@ -44,4 +46,17 @@ export async function deleteExpenseCategory(event: H3Event, id: number) {
 export async function reorderExpenseCategories(event: H3Event, ids: number[]) {
   const { userId } = await authorize(event)
   return reorderExpenseCategoriesScoped(userId, ids)
+}
+
+// How every expense category is planned: shares or amounts. Read with the
+// categories (`read`); changing it is structural, full-access only.
+export async function readPlanMode(event: H3Event): Promise<PlanMode> {
+  const { userId } = await authorize(event, 'read')
+  return planModeScoped(userId)
+}
+
+export async function setPlanMode(event: H3Event, mode: PlanMode, income: number) {
+  const { userId } = await authorize(event)
+  await setPlanModeScoped(userId, mode, income)
+  return { rules: await listExpenseCategoriesScoped(userId), mode }
 }

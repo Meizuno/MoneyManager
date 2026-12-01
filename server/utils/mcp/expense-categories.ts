@@ -9,12 +9,13 @@ import {
 } from '../expense-categories'
 import { Forbidden } from '../errors'
 import { requireScope, type Principal, type Scope } from '../scopes'
-import { allocation, plannedAmount } from '#shared/utils/plan'
+import { allocation, plannedAmounts } from '#shared/utils/plan'
+import { planModeScoped, setPlanModeScoped } from '../budget-plan'
 import { addMonths, firstDayOf } from '#shared/utils/months'
 import { toJson, optStr } from './helpers'
 
 // A category's plan, said once for every tool that takes or shows one.
-const PLAN = 'A category plans either a share of the month\'s income (percent, 0–100) or, when amount is set, that exact amount each month (rent, a loan, a subscription); amount null means it plans its percent. A share is of the whole income; exact amounts come out of what is left.'
+const PLAN = 'The user plans every category the same way (planMode): by shares, each its percent of the month\'s income, or by amounts, each its exact amount a month (rent, a loan). Every user has one category marked is_other, "Other": always there, last, never deleted; by shares it takes what the rest leave of 100%, by amounts it has none, and its own plan cannot be set. A new expense with no category and no history goes to the default category, else to Other.'
 const amountArg = z.number().min(0).max(99_999_999.99).nullable()
 
 // MCP tools for expense categories (a.k.a. sales-split rules). All
@@ -35,20 +36,20 @@ export function registerExpenseCategoryTools(server: McpServer, db: PrismaClient
     server.registerTool(
       'get_expense_categories',
       {
-        description: `Return all expense categories for the current user. Each category has id, label, percent, amount, color, and is_default (the one a new expense falls back to when created without a category). ${PLAN} Use the id as transaction.category when creating or filtering expense transactions. No parameters required.`,
+        description: `Return all expense categories for the current user. Returns planMode and categories; each has id, label, percent, amount, is_other, color, and is_default (the one a new expense falls back to when created without a category). ${PLAN} Use the id as transaction.category when creating or filtering expense transactions. No parameters required.`,
         inputSchema: z.object({})
       },
       async () => {
         guard('read')
-        const categories = await listExpenseCategoriesScoped(userId)
-        return toJson(categories)
+        const [categories, planMode] = await Promise.all([listExpenseCategoriesScoped(userId), planModeScoped(userId)])
+        return toJson({ planMode, categories })
       }
     )
 
     server.registerTool(
       'get_expense_category_preview',
       {
-        description: `Show how one month's income is split by the budget plan: what each expense category plans out of it, and what is left. ${PLAN} Returns month, totalIncome, totalPlanned, totalFixed (the exact amounts), sharePercent (the shares added up), plannedPercent (what is planned, as a percent of the income; null with no income), unallocatedAmount (negative when the plan is more than the income), and per category id, label, percent, fixed (true for an exact amount) and planned. Optional: month (YYYY-MM), default the current one.`,
+        description: `Show how one month's income is split by the budget plan: what each expense category plans out of it, and what is left. ${PLAN} Returns month, planMode, totalIncome, totalPlanned, plannedPercent (what is planned, as a percent of the income; null with no income), unallocatedAmount (negative when the plan is more than the income), and per category id, label, is_other, percent (Other's is what the rest leave), amount and planned. Optional: month (YYYY-MM), default the current one.`,
         inputSchema: z.object({
           month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional().describe('(optional) The month, YYYY-MM. Omit for the current month.')
         })
@@ -68,29 +69,26 @@ export function registerExpenseCategoryTools(server: McpServer, db: PrismaClient
               date: { gte: new Date(`${firstDayOf(of)}T00:00:00Z`), lt: new Date(`${firstDayOf(addMonths(of, 1))}T00:00:00Z`) }
             }
           }),
-          db.expenseCategory.findMany({ where: { user_id: userId }, orderBy: [{ position: 'asc' }, { id: 'asc' }] })
+          listExpenseCategoriesScoped(userId)
         ])
+        const planMode = await planModeScoped(userId)
         const totalIncome = incomes.reduce((sum, i) => sum + Math.abs(Number(i.amount)), 0)
-        // Prisma's Decimals as numbers, for the plan's arithmetic.
-        const plans = categories.map(c => ({
-          percent: Number(c.percent),
-          amount: c.amount === null ? null : Number(c.amount)
-        }))
-        const plan = allocation(plans, totalIncome)
+        const plan = allocation(categories, totalIncome, planMode)
+        const planned = plannedAmounts(categories, totalIncome, planMode)
         return toJson({
           month: of,
+          planMode,
           totalIncome,
           totalPlanned: plan.planned,
-          totalFixed: plan.fixed,
-          sharePercent: plan.sharePercent,
           plannedPercent: plan.percent,
           unallocatedAmount: plan.unallocated,
           categories: categories.map((c, i) => ({
             id: c.id,
             label: c.label,
-            percent: Number(c.percent),
-            fixed: c.amount !== null,
-            planned: plannedAmount(plans[i]!, totalIncome)
+            is_other: c.is_other,
+            percent: c.is_other ? Math.max(0, 100 - categories.filter(o => !o.is_other).reduce((s, o) => s + o.percent, 0)) : c.percent,
+            amount: c.is_other ? null : c.amount,
+            planned: planned[i]
           }))
         })
       }
@@ -110,7 +108,7 @@ The returned id is used as transaction.category when creating expense transactio
       inputSchema: z.object({
         label: z.string().describe('(required) Category name, e.g. Taxes, Savings, Rent, Food.'),
         percent: z.number().min(0).max(100).describe('(required) Percentage of income to allocate to this category (0–100). Kept even when amount is set, for switching back.'),
-        amount: amountArg.optional().describe('(optional) An exact amount to plan each month instead of the share, in the user\'s currency. Omit or null for a share.')
+        amount: amountArg.optional().describe('(optional) Its exact amount a month, in the user\'s currency, used when planMode is amount.')
       })
     },
     async ({ label, percent, amount }) => {
@@ -131,13 +129,31 @@ ${PLAN}`,
         id: z.number().int().describe('(required) ID of the expense category to update.'),
         label: optStr.describe('(optional) New category name. Omit or pass empty string to leave unchanged.'),
         percent: z.number().min(0).max(100).optional().describe('(optional) New allocation percentage (0–100).'),
-        amount: amountArg.optional().describe('(optional) An exact amount to plan each month instead of the share; null makes it a share again. Omit to leave unchanged.')
+        amount: amountArg.optional().describe('(optional) New amount a month, used when planMode is amount. Omit to leave unchanged. Not for Other.')
       })
     },
     async ({ id, label, percent, amount }) => {
       guard()
       const category = await updateExpenseCategoryScoped(userId, id, { label, percent, amount })
       return toJson(category)
+    }
+  )
+
+  server.registerTool(
+    'set_budget_plan_mode',
+    {
+      description: `Plan every expense category by shares of the income (percent) or by exact amounts (amount). ${PLAN}
+Switching to amount gives each category without an amount what its share comes to of the income passed (this month's, normally); shares and amounts are both kept, so switching back loses nothing.
+Required: mode. Optional: income.`,
+      inputSchema: z.object({
+        mode: z.enum(['percent', 'amount']).describe('(required) percent or amount.'),
+        income: z.number().min(0).optional().describe('(optional) The month\'s income the starting amounts are worked out from. Default 0.')
+      })
+    },
+    async ({ mode, income }) => {
+      guard()
+      await setPlanModeScoped(userId, mode, income ?? 0)
+      return toJson({ planMode: mode, categories: await listExpenseCategoriesScoped(userId) })
     }
   )
 
