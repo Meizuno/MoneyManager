@@ -177,7 +177,6 @@
     },
     "planAs": "Plan by",
     "amount": "Amount each month",
-    "ofIncome": "{percent}% of income",
     "expenseDescAmounts": "An exact amount each month",
     "byShares": "Shares, %",
     "byAmounts": "Amounts, {currency}",
@@ -185,7 +184,8 @@
     "overIncomeTitle": "More than the income planned",
     "overIncomeDesc": "The amounts add up to {amount} more than this month's income.",
     "otherRest": "Other gets what the other categories leave of 100%.",
-    "otherNoAmount": "Other has no amount: what the amounts leave of the income is unallocated."
+    "otherNoAmount": "Other has no amount: what the amounts leave of the income is unallocated.",
+    "allocatedAmounts": "Planned"
   },
   "login": {
     "pageTitle": "Sign in — Money Manager",

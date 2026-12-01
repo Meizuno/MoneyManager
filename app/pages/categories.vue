@@ -64,7 +64,6 @@ const overLimit = computed(() => (byAmount.value ? income.value > 0 && plan.valu
 // How wide a category is in the bar: its share of the income.
 const widthOf = (rule: SplitRule) =>
   income.value > 0 ? (plannedOf(rule) / income.value) * 100 : byAmount.value ? 0 : rule.is_other ? restPercent.value : Number(rule.percent);
-const shareOf = (rule: SplitRule) => Math.round(widthOf(rule) * 10) / 10;
 
 // Every category planned the same way. Going to amounts, each one without
 // an amount starts at what its share comes to this month; the shares stay,
@@ -108,6 +107,7 @@ async function remove(kind: "rule" | "category", id: number) {
     failed("plan.toast.deleteError", error);
   }
 }
+
 async function toggleDefault(type: "income" | "expense", category: { id: number, is_default: boolean }) {
   try {
     await setDefault(type, category.id, !category.is_default);
@@ -171,10 +171,11 @@ useSortable(categoriesEl, categories, {
     <section class="panel p-5 sm:p-6">
       <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div>
-          <p class="text-sm font-medium text-muted">{{ $t('plan.allocated') }}</p>
+          <p class="text-sm font-medium text-muted">{{ $t(byAmount ? 'plan.allocatedAmounts' : 'plan.allocated') }}</p>
           <p class="font-display text-3xl font-semibold" :class="overLimit ? 'text-rose-600 dark:text-rose-400' : 'text-highlighted'">
-            <template v-if="allocatedPercent !== null">{{ allocatedPercent }}%</template>
-            <template v-else>{{ formatMoney(plan.planned, null, false) }}</template>
+            <!-- By amounts, what they add up to; by shares, the percent. -->
+            <template v-if="byAmount">{{ formatMoney(plan.planned, null, false) }}</template>
+            <template v-else>{{ allocatedPercent }}%</template>
             <span v-if="byAmount && income > 0 && plan.unallocated > 0" class="text-base font-medium text-muted">
               · {{ $t('plan.unallocatedAmount', { amount: formatMoney(plan.unallocated, null, false) }) }}
             </span>
@@ -286,10 +287,10 @@ useSortable(categoriesEl, categories, {
               >
               <span class="text-xs text-muted">{{ DEFAULT_CURRENCY }}</span>
             </label>
-            <span class="hidden w-28 shrink-0 text-right text-sm tabular-nums text-muted sm:block">
-              <template v-if="income <= 0">—</template>
-              <template v-else-if="byAmount">{{ $t('plan.ofIncome', { percent: shareOf(rule) }) }}</template>
-              <template v-else>{{ formatMoney(plannedOf(rule), null, false) }}</template>
+            <!-- By shares, what the share comes to this month; by amounts the
+                 amount says it all. -->
+            <span v-if="!byAmount" class="hidden w-28 shrink-0 text-right text-sm tabular-nums text-muted sm:block">
+              {{ income > 0 ? formatMoney(plannedOf(rule), null, false) : '—' }}
             </span>
             <!-- The default: where a new entry with no category goes when its
                  name has no history. Filled for the one that is; a tap on
@@ -331,9 +332,8 @@ useSortable(categoriesEl, categories, {
           <span class="shrink-0 px-2 text-sm tabular-nums text-muted" :title="$t(byAmount ? 'plan.otherNoAmount' : 'plan.otherRest')">
             {{ byAmount ? '—' : `${restPercent}%` }}
           </span>
-          <span class="hidden w-28 shrink-0 text-right text-sm tabular-nums text-muted sm:block">
-            <template v-if="income <= 0 || byAmount">—</template>
-            <template v-else>{{ formatMoney(plannedOf(other), null, false) }}</template>
+          <span v-if="!byAmount" class="hidden w-28 shrink-0 text-right text-sm tabular-nums text-muted sm:block">
+            {{ income > 0 ? formatMoney(plannedOf(other), null, false) : '—' }}
           </span>
           <UButton
             :icon="other.is_default ? 'i-heroicons-star-solid' : 'i-heroicons-star'"
