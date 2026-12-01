@@ -32,9 +32,20 @@ export function periodRange(period: Period): { dateFrom?: string; dateTo?: strin
   return {};
 }
 
-/** The months a period covers, for comparing a month against its plan. */
-export function periodMonthCount(period: Period): number {
-  return isMonth(period) ? 1 : isYear(period) ? 12 : 0;
+/**
+ * The months a period covers, for a plan made per month: a month is one, a
+ * year twelve, and all time the months from the first entry (`firstDay`,
+ * YYYY-MM-DD) to this one — at least one.
+ */
+export function periodMonthCount(period: Period, firstDay?: string, today = new Date()): number {
+  if (isMonth(period)) return 1;
+  if (isYear(period)) return 12;
+  if (!firstDay) return 1;
+  const now = currentMonth(today);
+  const first = firstDay.slice(0, 7);
+  const [y0, m0] = first.split("-").map(Number) as [number, number];
+  const [y1, m1] = now.split("-").map(Number) as [number, number];
+  return Math.max(1, (y1 - y0) * 12 + (m1 - m0) + 1);
 }
 
 /** One step back or forward, at the period's own size; `all` stays put. */

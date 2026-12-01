@@ -39,7 +39,7 @@
   },
   "budget": {
     "title": "Budget",
-    "subtitle": "Each category against what it plans for the month",
+    "subtitle": "Each category against what it plans for the period",
     "today": "today",
     "left": "{amount} left",
     "over": "{amount} over",

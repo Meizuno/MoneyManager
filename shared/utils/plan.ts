@@ -34,11 +34,16 @@ export function otherPercent(categories: PlannedCategory[]): number {
   return Math.max(0, Math.round((100 - sharePercent(categories)) * 100) / 100)
 }
 
-/** What each category plans out of a month with `income`, in the categories' order. */
-export function plannedAmounts(categories: PlannedCategory[], income: number, mode: PlanMode): number[] {
+/**
+ * What each category plans out of a period with `income`, in the
+ * categories' order. A share is of the period's income whatever its length;
+ * an amount is a month's, so a period of `months` plans it that many times
+ * (a year, twelve).
+ */
+export function plannedAmounts(categories: PlannedCategory[], income: number, mode: PlanMode, months = 1): number[] {
   const rest = otherPercent(categories)
   return categories.map((c) => {
-    if (mode === 'amount') return c.is_other ? 0 : cents(Number(c.amount ?? 0))
+    if (mode === 'amount') return c.is_other ? 0 : cents(Number(c.amount ?? 0) * months)
     return cents((income * (c.is_other ? rest : Number(c.percent))) / 100)
   })
 }
@@ -52,9 +57,9 @@ export type Allocation = {
   unallocated: number
 }
 
-/** How a month's `income` is split by the plan, all categories together. */
-export function allocation(categories: PlannedCategory[], income: number, mode: PlanMode): Allocation {
-  const planned = cents(plannedAmounts(categories, income, mode).reduce((s, n) => s + n, 0))
+/** How a period's `income` is split by the plan, all categories together; `months` as for plannedAmounts. */
+export function allocation(categories: PlannedCategory[], income: number, mode: PlanMode, months = 1): Allocation {
+  const planned = cents(plannedAmounts(categories, income, mode, months).reduce((s, n) => s + n, 0))
   if (mode === 'percent') {
     // "Other" makes it 100% unless the rest are already more.
     const percent = Math.max(100, sharePercent(categories))

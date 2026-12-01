@@ -40,6 +40,11 @@ describe('periods', () => {
     expect(periodLabel('all')).toBe('All time')
     expect(periodMonthCount('2026-10')).toBe(1)
     expect(periodMonthCount('2026')).toBe(12)
+    // All time: every month from the first entry to this one, at least one.
+    const today = new Date(2026, 11, 1)
+    expect(periodMonthCount('all', '2025-12-14', today)).toBe(13)
+    expect(periodMonthCount('all', '2026-12-01', today)).toBe(1)
+    expect(periodMonthCount('all', undefined, today)).toBe(1)
   })
 
   it('knows the current month where it runs', () => {

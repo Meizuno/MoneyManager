@@ -42,3 +42,16 @@ describe('a plan by amounts', () => {
     expect(allocation(plan, 0, 'amount').percent).toBeNull()
   })
 })
+
+describe('a period longer than a month', () => {
+  const plan = [cat(25, 15000), cat(10, 2000), other]
+
+  it('plans each amount once a month: a year twelve times', () => {
+    expect(plannedAmounts(plan, 600000, 'amount', 12)).toEqual([180000, 24000, 0])
+    expect(allocation(plan, 600000, 'amount', 12)).toEqual({ planned: 204000, percent: 34, unallocated: 396000 })
+  })
+
+  it("leaves shares alone: they are of the period's income already", () => {
+    expect(plannedAmounts(plan, 600000, 'percent', 12)).toEqual([150000, 60000, 390000])
+  })
+})

@@ -34,9 +34,11 @@ function sumByCategory(transactions: Transaction[], type: Transaction["type"]) {
 }
 
 /** Each expense category, in the user's order: what it plans out of `income`, and what was spent. */
-export function budgetRows(categories: SplitRule[], transactions: Transaction[], income: number, mode: PlanMode = "percent"): BudgetRow[] {
+// `months`: how many months the period covers — by amounts, each category
+// plans its amount once per month of it.
+export function budgetRows(categories: SplitRule[], transactions: Transaction[], income: number, mode: PlanMode = "percent", months = 1): BudgetRow[] {
   const spent = sumByCategory(transactions, "expense");
-  const planned = plannedAmounts(categories, income, mode);
+  const planned = plannedAmounts(categories, income, mode, months);
   return categories.map((c, i) => ({
     id: c.id,
     label: c.label,
@@ -60,9 +62,9 @@ export function incomeRows(categories: IncomeCategory[], transactions: Transacti
 /** The part of the income no expense category plans for, when there is one. */
 // By shares, "Other" takes whatever the rest leave, so nothing is; by
 // amounts, what they leave of the income is.
-export function unallocated(categories: SplitRule[], income: number, mode: PlanMode = "percent"): { percent: number; amount: number } | null {
+export function unallocated(categories: SplitRule[], income: number, mode: PlanMode = "percent", months = 1): { percent: number; amount: number } | null {
   if (mode === "percent" || income <= 0) return null;
-  const plan = allocation(categories, income, mode);
+  const plan = allocation(categories, income, mode, months);
   if (plan.unallocated <= 0) return null;
   return { percent: Math.round((plan.unallocated / income) * 1000) / 10, amount: plan.unallocated };
 }

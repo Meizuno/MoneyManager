@@ -2,7 +2,7 @@
 import type { OverviewResponse } from "#shared/schemas/overview";
 import { addMonths } from "#shared/utils/months";
 import { budgetRows, incomeRows, unallocated } from "~/utils/budget";
-import { elapsedShare, isMonth, periodLabel } from "~/utils/period";
+import { elapsedShare, isMonth, periodLabel, periodMonthCount } from "~/utils/period";
 import TrendSkeleton from "~/components/TrendSkeleton.vue";
 
 // The month's budget: what is left, each category against its plan, where
@@ -31,9 +31,14 @@ watch(data, (overview) => {
 
 const items = computed(() => data.value?.items ?? []);
 const summary = computed(() => data.value?.summary ?? { income: 0, expenses: 0, net: 0, incomeCount: 0, expenseCount: 0 });
-const budget = computed(() => budgetRows(splitRules.value, items.value, summary.value.income, planMode.value));
+// By amounts the plan is per month: a year plans each amount twelve times,
+// all time once for every month since the first entry.
+const months = computed(() =>
+  periodMonthCount(period.value, items.value.reduce<string | undefined>((first, tx) => (!first || tx.date < first ? tx.date : first), undefined)),
+);
+const budget = computed(() => budgetRows(splitRules.value, items.value, summary.value.income, planMode.value, months.value));
 const income = computed(() => incomeRows(incomeCategories.value, items.value));
-const spare = computed(() => unallocated(splitRules.value, summary.value.income, planMode.value));
+const spare = computed(() => unallocated(splitRules.value, summary.value.income, planMode.value, months.value));
 const elapsed = computed(() => elapsedShare(period.value));
 const recent = computed(() => items.value.slice(0, 8));
 
