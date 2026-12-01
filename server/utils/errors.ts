@@ -103,7 +103,7 @@ export class CategoryInUse extends DomainError {
 
 // 409 — "Other" is every user's, always there: it cannot be deleted, and
 // its plan is not its own (in a plan by shares it takes what the rest leave
-// of 100%; by amounts it has none).
+// of 100%, so that cannot be set; by amounts it has its own).
 export class OtherCategoryFixed extends DomainError {
   constructor(what: 'delete' | 'plan') {
     super(
@@ -111,7 +111,7 @@ export class OtherCategoryFixed extends DomainError {
       'The Other category stays',
       what === 'delete'
         ? 'The Other category cannot be deleted: every user has one'
-        : "The Other category's plan is what the other categories leave, and cannot be set"
+        : "The Other category's share is what the other categories leave of 100%, and cannot be set"
     )
   }
 }

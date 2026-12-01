@@ -318,7 +318,7 @@ useSortable(categoriesEl, categories, {
           </li>
         </ul>
         <!-- Other: always last, never deleted; by shares it takes what the
-             rest leave of 100%, by amounts it has none. -->
+             rest leave of 100%, by amounts it has an amount of its own. -->
         <div v-if="other" class="group -mx-2 flex items-center gap-2 rounded-xl px-2 py-1.5 transition-colors hover:bg-elevated/50">
           <span class="w-4 shrink-0" />
           <span class="size-2.5 shrink-0 rounded-full" :style="{ backgroundColor: categoryHex(other.color) }" />
@@ -329,8 +329,20 @@ useSortable(categoriesEl, categories, {
             :aria-label="$t('plan.name')"
             @input="onRuleInput(other)"
           >
-          <span class="shrink-0 px-2 text-sm tabular-nums text-muted" :title="$t(byAmount ? 'plan.otherNoAmount' : 'plan.otherRest')">
-            {{ byAmount ? '—' : `${restPercent}%` }}
+          <label v-if="byAmount" class="flex items-center gap-1 rounded-lg border border-default bg-default px-2 focus-within:border-primary">
+            <input
+              v-model.number="other.amount"
+              type="number"
+              min="0"
+              step="100"
+              class="w-20 bg-transparent py-1 text-right text-sm tabular-nums text-highlighted outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+              :aria-label="$t('plan.amount')"
+              @input="onRuleInput(other)"
+            >
+            <span class="text-xs text-muted">{{ DEFAULT_CURRENCY }}</span>
+          </label>
+          <span v-else class="shrink-0 px-2 text-sm tabular-nums text-muted" :title="$t('plan.otherRest')">
+            {{ restPercent }}%
           </span>
           <span v-if="!byAmount" class="hidden w-28 shrink-0 text-right text-sm tabular-nums text-muted sm:block">
             {{ income > 0 ? formatMoney(plannedOf(other), null, false) : '—' }}
@@ -348,7 +360,7 @@ useSortable(categoriesEl, categories, {
           />
           <span class="w-6 shrink-0" />
         </div>
-        <p class="mt-2 text-xs text-dimmed">{{ $t(byAmount ? 'plan.otherNoAmount' : 'plan.otherRest') }}</p>
+        <p v-if="!byAmount" class="mt-2 text-xs text-dimmed">{{ $t('plan.otherRest') }}</p>
       </section>
 
       <!-- Income categories -->

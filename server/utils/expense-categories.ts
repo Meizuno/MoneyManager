@@ -150,7 +150,8 @@ export async function updateExpenseCategoryScoped(
     ...(input.is_default !== undefined ? { is_default: input.is_default } : {})
   }
   const db = getPrisma()
-  if ((input.percent !== undefined || input.amount !== undefined) && (await isOther(viewerId, id))) {
+  // Other's share is what the rest leave; its amount is its own to set.
+  if (input.percent !== undefined && (await isOther(viewerId, id))) {
     throw new OtherCategoryFixed('plan')
   }
   // Becoming the default takes the mark off whichever category had it, in

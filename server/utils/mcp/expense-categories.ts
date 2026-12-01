@@ -15,7 +15,7 @@ import { addMonths, firstDayOf } from '#shared/utils/months'
 import { toJson, optStr } from './helpers'
 
 // A category's plan, said once for every tool that takes or shows one.
-const PLAN = 'The user plans every category the same way (planMode): by shares, each its percent of the month\'s income, or by amounts, each its exact amount a month (rent, a loan). Every user has one category marked is_other, "Other": always there, last, never deleted; by shares it takes what the rest leave of 100%, by amounts it has none, and its own plan cannot be set. A new expense with no category and no history goes to the default category, else to Other.'
+const PLAN = 'The user plans every category the same way (planMode): by shares, each its percent of the month\'s income, or by amounts, each its exact amount a month (rent, a loan). Every user has one category marked is_other, "Other": always there, last, never deleted; by shares it takes what the rest leave of 100% (its percent cannot be set), by amounts it has an amount like any other. A new expense with no category and no history goes to the default category, else to Other.'
 const amountArg = z.number().min(0).max(99_999_999.99).nullable()
 
 // MCP tools for expense categories (a.k.a. sales-split rules). All
@@ -87,7 +87,7 @@ export function registerExpenseCategoryTools(server: McpServer, db: PrismaClient
             label: c.label,
             is_other: c.is_other,
             percent: c.is_other ? Math.max(0, 100 - categories.filter(o => !o.is_other).reduce((s, o) => s + o.percent, 0)) : c.percent,
-            amount: c.is_other ? null : c.amount,
+            amount: c.amount,
             planned: planned[i]
           }))
         })
@@ -129,7 +129,7 @@ ${PLAN}`,
         id: z.number().int().describe('(required) ID of the expense category to update.'),
         label: optStr.describe('(optional) New category name. Omit or pass empty string to leave unchanged.'),
         percent: z.number().min(0).max(100).optional().describe('(optional) New allocation percentage (0–100).'),
-        amount: amountArg.optional().describe('(optional) New amount a month, used when planMode is amount. Omit to leave unchanged. Not for Other.')
+        amount: amountArg.optional().describe('(optional) New amount a month, used when planMode is amount. Omit to leave unchanged.')
       })
     },
     async ({ id, label, percent, amount }) => {

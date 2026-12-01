@@ -6,8 +6,8 @@
 //     rest leave of 100%, so a plan by shares always adds up to the income
 //     (or says by how much it is over);
 //   - 'amount': each an exact amount a month — rent, a loan, a subscription.
-//     "Other" has none, and what the amounts leave of the income is
-//     unallocated.
+//     "Other" too, set like the rest; what the amounts leave of the income
+//     is unallocated.
 // Never a mix: a share of an income and a sum of amounts do not add up to
 // anything a person can check at a glance.
 
@@ -43,7 +43,7 @@ export function otherPercent(categories: PlannedCategory[]): number {
 export function plannedAmounts(categories: PlannedCategory[], income: number, mode: PlanMode, months = 1): number[] {
   const rest = otherPercent(categories)
   return categories.map((c) => {
-    if (mode === 'amount') return c.is_other ? 0 : cents(Number(c.amount ?? 0) * months)
+    if (mode === 'amount') return cents(Number(c.amount ?? 0) * months)
     return cents((income * (c.is_other ? rest : Number(c.percent))) / 100)
   })
 }

@@ -32,8 +32,12 @@ describe('a plan by shares', () => {
 describe('a plan by amounts', () => {
   const plan = [cat(25, 15000), cat(14, null), other]
 
-  it('plans each amount whatever the income; Other and a category without one plan nothing', () => {
+  it('plans each amount whatever the income; a category without one plans nothing', () => {
     expect(plannedAmounts(plan, 0, 'amount')).toEqual([15000, 0, 0])
+  })
+
+  it('lets Other have an amount of its own', () => {
+    expect(plannedAmounts([cat(25, 15000), { ...other, amount: 3000 }], 0, 'amount', 2)).toEqual([30000, 6000])
   })
 
   it('leaves the rest of the income unallocated, or says by how much it is over', () => {

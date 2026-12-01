@@ -103,8 +103,8 @@ export const useCategories = () => {
   const updateRule = (rule: SplitRule) =>
     apiFetch(`/api/sales-split/${rule.id}`, {
       method: "PUT",
-      // Other's plan is what the rest leave, not its own: only its name goes.
-      body: rule.is_other ? { label: rule.label } : { label: rule.label, percent: rule.percent, amount: rule.amount },
+      // Other's share is what the rest leave, not its own; its amount is.
+      body: rule.is_other ? { label: rule.label, amount: rule.amount } : { label: rule.label, percent: rule.percent, amount: rule.amount },
     });
 
   // Plan every category by shares or by amounts. Going to amounts, each
