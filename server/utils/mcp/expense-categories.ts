@@ -15,7 +15,7 @@ import { addMonths, firstDayOf } from '#shared/utils/months'
 import { toJson, optStr } from './helpers'
 
 // A category's plan, said once for every tool that takes or shows one.
-const PLAN = 'The user plans every category the same way (planMode): by shares, each its percent of the month\'s income, or by amounts, each its exact amount a month (rent, a loan). Every user has one category marked is_other, "Other": always there, last, never deleted; by shares it takes what the rest leave of 100% (its percent cannot be set), by amounts it has an amount like any other. A new expense with no category and no history goes to the default category, else to Other.'
+const PLAN = 'The user plans every category the same way (planMode): by shares, each its percent of the month\'s income, or by amounts, each its exact amount a month (rent, a loan). Every user has one category marked is_other, "Other": always there, last, never deleted; by shares it takes what the rest leave of 100% (its percent cannot be set), by amounts it has an amount like any other, and with none (null) it takes what the rest leave of the income, never below 0. A new expense with no category and no history goes to the default category, else to Other.'
 const amountArg = z.number().min(0).max(99_999_999.99).nullable()
 
 // MCP tools for expense categories (a.k.a. sales-split rules). All

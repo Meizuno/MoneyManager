@@ -30,10 +30,19 @@ describe('a plan by shares', () => {
 })
 
 describe('a plan by amounts', () => {
-  const plan = [cat(25, 15000), cat(14, null), other]
+  // Other set to 0, so what the rest leave stays unallocated.
+  const plan = [cat(25, 15000), cat(14, null), { ...other, amount: 0 }]
 
   it('plans each amount whatever the income; a category without one plans nothing', () => {
     expect(plannedAmounts(plan, 0, 'amount')).toEqual([15000, 0, 0])
+  })
+
+  it('gives an Other without an amount what the rest leave of the income, never below 0', () => {
+    expect(plannedAmounts([cat(0, 15000), cat(0, 5000), other], 50000, 'amount')).toEqual([15000, 5000, 30000])
+    expect(plannedAmounts([cat(0, 15000), other], 10000, 'amount')).toEqual([15000, 0])
+    expect(plannedAmounts([cat(0, 15000), { ...other, amount: '' }], 20000, 'amount', 1)).toEqual([15000, 5000])
+    expect(plannedAmounts([cat(0, 1000), other], 30000, 'amount', 12)).toEqual([12000, 18000])
+    expect(allocation([cat(0, 15000), other], 50000, 'amount')).toEqual({ planned: 50000, percent: 100, unallocated: 0 })
   })
 
   it('lets Other have an amount of its own', () => {
@@ -48,7 +57,7 @@ describe('a plan by amounts', () => {
 })
 
 describe('a period longer than a month', () => {
-  const plan = [cat(25, 15000), cat(10, 2000), other]
+  const plan = [cat(25, 15000), cat(10, 2000), { ...other, amount: 0 }]
 
   it('plans each amount once a month: a year twelve times', () => {
     expect(plannedAmounts(plan, 600000, 'amount', 12)).toEqual([180000, 24000, 0])

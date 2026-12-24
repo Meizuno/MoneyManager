@@ -8,7 +8,7 @@
 // place, so an edit IS the cache update and every consumer stays fresh
 // without a watcher mirror. refresh() forces a reload for the rare
 // external-change case (another tab, MCP, …).
-import type { PlanMode } from "#shared/utils/plan";
+import { hasAmount, type PlanMode } from "#shared/utils/plan";
 
 export interface SplitRule {
   id: number
@@ -100,12 +100,15 @@ export const useCategories = () => {
 
   // Persist an edit. The bound object already lives in `splitRules`, so
   // the cache is current; this just writes it through to the server.
-  const updateRule = (rule: SplitRule) =>
-    apiFetch(`/api/sales-split/${rule.id}`, {
+  const updateRule = (rule: SplitRule) => {
+    // An emptied amount field is '' (v-model.number): no amount, not 0.
+    const amount = hasAmount(rule) ? rule.amount : null;
+    return apiFetch(`/api/sales-split/${rule.id}`, {
       method: "PUT",
       // Other's share is what the rest leave, not its own; its amount is.
-      body: rule.is_other ? { label: rule.label, amount: rule.amount } : { label: rule.label, percent: rule.percent, amount: rule.amount },
+      body: rule.is_other ? { label: rule.label, amount } : { label: rule.label, percent: rule.percent, amount },
     });
+  };
 
   // Plan every category by shares or by amounts. Going to amounts, each
   // category without one starts at what its share comes to of `income`.

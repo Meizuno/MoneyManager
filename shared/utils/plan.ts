@@ -6,8 +6,9 @@
 //     rest leave of 100%, so a plan by shares always adds up to the income
 //     (or says by how much it is over);
 //   - 'amount': each an exact amount a month — rent, a loan, a subscription.
-//     "Other" too, set like the rest; what the amounts leave of the income
-//     is unallocated.
+//     "Other" too, set like the rest; with none set it takes what the rest
+//     leave of the income (never below 0). What the amounts leave of the
+//     income is unallocated.
 // Never a mix: a share of an income and a sum of amounts do not add up to
 // anything a person can check at a glance.
 
@@ -22,6 +23,9 @@ export type PlannedCategory = {
 }
 
 const cents = (n: number) => Math.round(n * 100) / 100
+
+/** Whether a category has an amount of its own; an emptied field arrives as ''. */
+export const hasAmount = (c: PlannedCategory) => c.amount !== null && c.amount !== undefined && c.amount !== ''
 const tenths = (n: number) => Math.round(n * 10) / 10
 
 /** The shares of every category but "Other", added up (in percent). */
@@ -38,14 +42,17 @@ export function otherPercent(categories: PlannedCategory[]): number {
  * What each category plans out of a period with `income`, in the
  * categories' order. A share is of the period's income whatever its length;
  * an amount is a month's, so a period of `months` plans it that many times
- * (a year, twelve).
+ * (a year, twelve). By amounts, an "Other" with no amount of its own takes
+ * what the rest leave of the period's income, never below 0.
  */
 export function plannedAmounts(categories: PlannedCategory[], income: number, mode: PlanMode, months = 1): number[] {
+  if (mode === 'amount') {
+    const own = categories.map(c => (hasAmount(c) ? cents(Number(c.amount) * months) : 0))
+    const taken = categories.reduce((s, c, i) => (c.is_other && !hasAmount(c) ? s : s + own[i]!), 0)
+    return categories.map((c, i) => (c.is_other && !hasAmount(c) ? cents(Math.max(0, income - taken)) : own[i]!))
+  }
   const rest = otherPercent(categories)
-  return categories.map((c) => {
-    if (mode === 'amount') return cents(Number(c.amount ?? 0) * months)
-    return cents((income * (c.is_other ? rest : Number(c.percent))) / 100)
-  })
+  return categories.map(c => cents((income * (c.is_other ? rest : Number(c.percent))) / 100))
 }
 
 export type Allocation = {

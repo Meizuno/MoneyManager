@@ -184,6 +184,7 @@
     "overIncomeTitle": "More than the income planned",
     "overIncomeDesc": "The amounts add up to {amount} more than this month's income.",
     "otherRest": "Other gets what the other categories leave of 100%.",
+    "otherRestAmount": "Left empty, Other gets what the other categories leave of the income, never below 0.",
     "allocatedAmounts": "Planned"
   },
   "login": {

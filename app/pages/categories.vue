@@ -318,7 +318,8 @@ useSortable(categoriesEl, categories, {
           </li>
         </ul>
         <!-- Other: always last, never deleted; by shares it takes what the
-             rest leave of 100%, by amounts it has an amount of its own. -->
+             rest leave of 100%, by amounts it has an amount of its own or,
+             left empty, what the rest leave of the income (shown grey). -->
         <div v-if="other" class="group -mx-2 flex items-center gap-2 rounded-xl px-2 py-1.5 transition-colors hover:bg-elevated/50">
           <span class="w-4 shrink-0" />
           <span class="size-2.5 shrink-0 rounded-full" :style="{ backgroundColor: categoryHex(other.color) }" />
@@ -335,6 +336,8 @@ useSortable(categoriesEl, categories, {
               type="number"
               min="0"
               step="100"
+              :placeholder="String(plannedOf(other))"
+              :title="$t('plan.otherRestAmount')"
               class="w-20 bg-transparent py-1 text-right text-sm tabular-nums text-highlighted outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
               :aria-label="$t('plan.amount')"
               @input="onRuleInput(other)"

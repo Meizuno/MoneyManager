@@ -57,9 +57,13 @@ describe('unallocated', () => {
   })
 
   it('by amounts is what they leave of the income', () => {
-    const byAmount = [{ ...rules[0]!, amount: 300 }, { ...rules[1]!, amount: 200 }, other]
+    const byAmount = [{ ...rules[0]!, amount: 300 }, { ...rules[1]!, amount: 200 }, { ...other, amount: 0 }]
     expect(unallocated(byAmount, 1000, 'amount')).toEqual({ percent: 50, amount: 500 })
     expect(unallocated(byAmount, 400, 'amount')).toBeNull()
     expect(unallocated(byAmount, 0, 'amount')).toBeNull()
+  })
+
+  it('by amounts is nothing while Other has no amount: it takes the rest', () => {
+    expect(unallocated([{ ...rules[0]!, amount: 300 }, other], 1000, 'amount')).toBeNull()
   })
 })
