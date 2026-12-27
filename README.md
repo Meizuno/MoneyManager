@@ -129,11 +129,16 @@ pnpm run test
 
 ## Deployment
 
-CI ([.github/workflows/deploy.yml](.github/workflows/deploy.yml)):
+GitHub Actions (`.github/workflows/`), laid out like Forma's:
 
-1. **verify** — typecheck + lint + test (every push and PR).
-2. **build-and-push** — builds the Docker image and pushes it to GHCR (main / tags only).
-3. **deploy** — pulls the image and restarts the service on the VPS via Compose.
+- **tests.yml** — the checks, in one place: `verify` (typecheck + lint + test)
+  and `migrations` (applied to a real Postgres, then compared with
+  `schema.prisma`, so a model changed without its migration fails).
+- **ci.yml** — runs them on every push to main, every pull request, and by hand.
+- **deploy.yml** — on main, tags, or by hand: the same checks, then
+  **build-and-push** (the Docker image to GHCR), then **deploy** (`docker
+  rollout money-manager` on the VPS). Run it by hand to roll the service out
+  again after a change to its settings on the server.
 
 A `/api/health` endpoint backs the Docker healthcheck.
 

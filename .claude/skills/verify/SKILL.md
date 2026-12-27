@@ -8,10 +8,11 @@ description: Run the project's verification gate — typecheck, lint, tests (plu
 Run the verification suite for this project. **Do this before declaring work
 done** and before any `/git-commit` or `/git-push`.
 
-> **CI runs the same gate.** The GitHub workflow
-> ([.github/workflows/deploy.yml](../../../.github/workflows/deploy.yml)) has a
-> `verify` job (typecheck + lint + test) that runs on pushes and PRs;
-> build/deploy depend on it. Running it locally first is what keeps PRs green —
+> **CI runs the same gate.** The checks live in
+> [.github/workflows/tests.yml](../../../.github/workflows/tests.yml) (a
+> `verify` job: typecheck + lint + test; and `migrations`, against a real
+> Postgres). `ci.yml` runs them on pushes and PRs, and `deploy.yml` runs them
+> before build/deploy. Running it locally first is what keeps PRs green —
 > treat a red check as a real blocker, not advisory.
 
 ## Core gate (always run)

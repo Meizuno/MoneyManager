@@ -1,0 +1,94 @@
+# The checks, in one place. Called by ci.yml on every push/PR and by deploy.yml
+# before it publishes, so nothing ships without them passing.
+name: Tests
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      # `prisma generate` (run by postinstall) reads env("NUXT_DATABASE_URL")
+      # from the schema. A dummy is enough — generate makes no connection.
+      NUXT_DATABASE_URL: "postgresql://x:x@localhost:5432/x"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # nuxt build strips the types without checking them, so without this
+      # step a type error reaches production as a build that succeeded.
+      - name: Typecheck
+        run: pnpm run typecheck
+
+      - name: Lint
+        run: pnpm run lint
+
+      - name: Test
+        run: pnpm run test
+
+  # The migrations run on the server at every start (entrypoint.sh), so they
+  # are checked against a real Postgres here: they apply from scratch, and they
+  # build exactly what schema.prisma describes — a model changed without its
+  # migration fails here instead of in production.
+  migrations:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: money
+          POSTGRES_PASSWORD: money
+          POSTGRES_DB: money_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U money -d money_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NUXT_DATABASE_URL: "postgresql://money:money@localhost:5432/money_test"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Apply the migrations
+        run: pnpm exec prisma migrate deploy
+
+      # A shadow database to replay the migrations into for the comparison.
+      - name: Compare them with the schema
+        run: |
+          PGPASSWORD=money psql -h localhost -U money -d money_test -c "CREATE DATABASE money_shadow"
+          pnpm exec prisma migrate diff \
+            --from-migrations prisma/migrations \
+            --to-schema-datamodel prisma/schema.prisma \
+            --shadow-database-url "postgresql://money:money@localhost:5432/money_shadow" \
+            --exit-code
