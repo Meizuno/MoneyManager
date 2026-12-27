@@ -63,21 +63,22 @@ export default defineNuxtConfig({
     },
   },
   runtimeConfig: {
-    // Server-to-server base (token validate / refresh / me). In production
-    // this can be an internal Docker network address, e.g.
-    // NUXT_AUTH_SERVICE_URL=http://authentication:8000 — those calls never
-    // leave the host.
-    authServiceUrl: "http://localhost:8080",
-    // Browser-facing base for the OAuth login flow. The browser runs the
-    // whole Google dance on the auth server's own public domain (it owns
-    // its /google/callback and registered redirect_uri), so this must be a
-    // public URL, e.g. NUXT_AUTH_PUBLIC_URL=https://auth.example.com. Empty
-    // → falls back to authServiceUrl (dev / single-URL setups).
-    authPublicUrl: "",
-    // Parent domain for the shared auth cookies (NUXT_COOKIE_DOMAIN, e.g.
-    // `.meizuno.com`) so one sign-in spans every *.meizuno.com app. Empty in
-    // dev → host-only cookies on localhost.
-    cookieDomain: "",
+    // Signing in is the app's own, with Google (server/api/auth/google/). The
+    // key the session cookie is signed with: NUXT_AUTH_SECRET,
+    // at least 32 characters; the server refuses to start without it.
+    authSecret: "",
+    // How long a session lasts, in days: NUXT_SESSION_DAYS.
+    sessionDays: 30,
+    // Who may sign in: NUXT_ALLOWED_EMAILS, addresses separated by commas or
+    // spaces. Nobody when empty.
+    allowedEmails: "",
+    // The app's public address, e.g. https://money.meizuno.com, which Google's
+    // redirect is built on. Empty → the request's own (development).
+    publicUrl: "",
+    // The app's own Google OAuth client; signing in is off without it.
+    // Its redirect URI: <publicUrl>/api/auth/google/callback.
+    googleClientId: "",
+    googleClientSecret: "",
     // Prometheus metrics (request durations by route, process CPU and
     // memory) on a port of their own, apart from the app's so nothing routes
     // to it: NUXT_METRICS_PORT, e.g. 9000. 0 → off.

@@ -190,10 +190,10 @@
   "login": {
     "pageTitle": "Sign in — Money Manager",
     "title": "Sign in",
-    "subtitle": "With your Meizuno account — one sign-in for every Meizuno app.",
+    "subtitle": "With your Google account.",
     "google": "Continue with Google",
     "failedTitle": "Sign-in didn't complete",
-    "failedDesc": "Please try again. If it keeps failing, the account may not have access.",
+    "failedDesc": "Please try again. If it keeps failing, write to the app's owner.",
     "headline": "Know where every crown goes.",
     "pitch": "Plan each month's income across your categories, then see at a glance what is left — and what went over.",
     "footer": "Part of Meizuno",
@@ -202,7 +202,9 @@
     "featureQuick": "Quick to add",
     "featureQuickText": "An amount, a category, done — from any page.",
     "featureTrend": "The year in one chart",
-    "featureTrendText": "Twelve months of income and spending side by side."
+    "featureTrendText": "Twelve months of income and spending side by side.",
+    "notAllowedTitle": "No access",
+    "notAllowedDesc": "This address isn't on Money Manager's access list."
   },
   "auth": {
     "forbidden": "Access denied (403)",

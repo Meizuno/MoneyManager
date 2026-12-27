@@ -21,8 +21,11 @@ and the prompt endpoints — a new call site can't forget it.
 - **Prisma 6** + **PostgreSQL**
 - **[@nuxt/ui](https://ui.nuxt.com)** + **@nuxtjs/i18n**
 - **zod** for request validation, **Vitest** for tests, **pnpm** as the package manager
-- Auth is **delegated to an external auth service** — this app validates and
-  refreshes tokens, it does not issue them.
+- **Its own sign-in with Google**, open only to the addresses in
+  `NUXT_ALLOWED_EMAILS`. A session is one HttpOnly HS256 cookie
+  (`mm_session`) on this host. Until 2026-12 it signed in through the central
+  auth service; accounts that had data there were imported with their old id
+  (infra: `scripts/import-money-users.sh`), so every row's `user_id` stayed.
 - **[MCP](https://modelcontextprotocol.io)** endpoint at `/api/mcp` so an
   external LLM agent can list / create / update / delete transactions and
   categories through the same scoped data-access utilities the HTTP API uses.
@@ -36,7 +39,6 @@ its `CLAUDE.md` for the prose version of the rules.
 
 - **Node 22+** and **pnpm** (see `packageManager` in `package.json`)
 - A **PostgreSQL** database
-- A reachable **auth service** exposing `/validate` and `/refresh`
 
 ## Environment
 
@@ -47,7 +49,11 @@ env is validated at startup — the server **exits** if it's missing or invalid
 | Variable | Required | Purpose |
 |---|---|---|
 | `NUXT_DATABASE_URL` | ✅ | Postgres connection string |
-| `NUXT_AUTH_SERVICE_URL` | ✅ | Base URL of the external auth service |
+| `NUXT_AUTH_SECRET` | ✅ | Signs the session cookie; at least 32 characters |
+| `NUXT_ALLOWED_EMAILS` | – | Who may sign in: addresses separated by commas or spaces; nobody when empty |
+| `NUXT_PUBLIC_URL` | – | The app's public address, which Google's redirect is built on; the request's own when empty (development) |
+| `NUXT_GOOGLE_CLIENT_ID` / `NUXT_GOOGLE_CLIENT_SECRET` | ✅ to sign in | The app's own Google OAuth client, redirect URI `<NUXT_PUBLIC_URL>/api/auth/google/callback` |
+| `NUXT_SESSION_DAYS` | – | How long a session lasts; default 30 |
 | `NUXT_MCP_API_KEY` | – | Shared key for the MCP / prompt endpoints; empty disables key auth |
 | `NUXT_METRICS_PORT` | – | Port for Prometheus metrics (request durations by route, process CPU and memory), apart from the app's so nothing public routes to it; unset = off |
 | `NUXT_PYROSCOPE_SERVER_ADDRESS` | – | Pyroscope server to push CPU and memory profiles to, e.g. `http://pyroscope:4040`; unset = off |

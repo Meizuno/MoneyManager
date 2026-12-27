@@ -1,4 +1,4 @@
-export default defineEventHandler(async (event) => {
-  clearAuthCookies(event);
-  return { ok: true };
-});
+export default defineEventHandler((event) => {
+  endSession(event)
+  return { ok: true }
+})

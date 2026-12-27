@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Sign-in. The account is the shared Meizuno one (the central auth service
-// runs the Google flow), so this page only explains the app and hands over.
+// Sign-in with Google — the app's own accounts (server/api/auth/google/),
+// open only to the listed addresses (NUXT_ALLOWED_EMAILS).
 // On a wide screen a brand panel shows what the overview looks like.
 definePageMeta({ layout: false });
 
@@ -9,9 +9,11 @@ const { user } = useAuth();
 if (user.value) await navigateTo("/");
 
 const route = useRoute();
+// Back from Google with ?error=: it failed, or the address has no access.
 const failed = computed(() => route.query.error === "auth_failed");
+const notAllowed = computed(() => route.query.error === "not_allowed");
 // Under the app's base path (a proxy in dev), not the domain root.
-const loginUrl = `${useRuntimeConfig().app.baseURL}api/auth/login`;
+const loginUrl = `${useRuntimeConfig().app.baseURL}api/auth/google/login`;
 
 // The brand panel's illustration: a budget the way the overview draws it.
 const sample = [
@@ -84,7 +86,16 @@ useHead({ title: t("login.pageTitle") });
         <p class="mt-2 text-sm text-muted">{{ $t('login.subtitle') }}</p>
 
         <UAlert
-          v-if="failed"
+          v-if="notAllowed"
+          class="mt-6"
+          color="error"
+          variant="subtle"
+          icon="i-heroicons-no-symbol"
+          :title="$t('login.notAllowedTitle')"
+          :description="$t('login.notAllowedDesc')"
+        />
+        <UAlert
+          v-else-if="failed"
           class="mt-6"
           color="error"
           variant="subtle"
@@ -110,6 +121,7 @@ useHead({ title: t("login.pageTitle") });
           </svg>
           {{ $t('login.google') }}
         </UButton>
+
 
         <ul class="mt-10 flex flex-col gap-4">
           <li v-for="feature in features" :key="feature.title" class="flex gap-3">

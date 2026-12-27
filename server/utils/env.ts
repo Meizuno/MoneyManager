@@ -8,7 +8,8 @@ import { z } from 'zod'
 // vars. Only the keys an instance cannot boot without are listed here.
 export const envSchema = z.object({
   NUXT_DATABASE_URL: z.string().min(1, 'NUXT_DATABASE_URL is required'),
-  NUXT_AUTH_SERVICE_URL: z.string().url('NUXT_AUTH_SERVICE_URL must be a valid URL')
+  NUXT_AUTH_SECRET: z.string().min(32, 'NUXT_AUTH_SECRET is required, at least 32 characters'),
+  NUXT_PUBLIC_URL: z.union([z.literal(''), z.string().url('NUXT_PUBLIC_URL must be a URL')]).default('')
 })
 
 export type Env = z.infer<typeof envSchema>

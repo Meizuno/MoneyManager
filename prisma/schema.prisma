@@ -158,3 +158,20 @@ model PersonalAccessToken {
   @@index([user_id])
   @@map("personal_access_tokens")
 }
+
+// The app's own accounts (it signed in through the central auth service
+// until 2026-12). `id` is text: an account imported from that service keeps
+// its id there, which every row's user_id already holds, so its data needs
+// no rewrite. `email` is lowercased: the first Google sign-in with an
+// imported address links that Google account to it.
+model User {
+  id         String   @id @default(uuid())
+  email      String   @unique
+  name       String   @default("")
+  picture    String   @default("")
+  // Google's stable subject, set at the first Google sign-in.
+  google_sub String?  @unique
+  created_at DateTime @default(now())
+
+  @@map("users")
+}

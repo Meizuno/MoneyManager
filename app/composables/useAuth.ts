@@ -18,9 +18,7 @@ export const useAuth = () => {
   // the server and every page hydrated empty.
   const requestFetch = useRequestFetch();
 
-  // Fetch current user from the server. /api/auth/me runs authenticate(),
-  // which refreshes a stale access token from the refresh-token cookie —
-  // so this also rehydrates the session on app open after the JWT expired.
+  // Fetch current user from the server (/api/auth/me reads the session cookie).
   const refresh = async (): Promise<boolean> => {
     try {
       const data = await requestFetch<{ user: AuthUser }>("/api/auth/me");
@@ -44,7 +42,7 @@ export const useAuth = () => {
 
   // All API calls go through the request-aware fetch (cookies forwarded
   // on SSR, automatic same-origin cookies on the client). A 401 means
-  // both tokens are gone — drop the user and bounce to login.
+  // the session is gone — drop the user and bounce to login.
   const apiFetch = async <T>(url: string, options: Parameters<typeof $fetch>[1] = {}) => {
     try {
       return await requestFetch<T>(url, options);
