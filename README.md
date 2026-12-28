@@ -111,6 +111,7 @@ data-access util that owns the `user_id` filter:
 | Income categories | `/api/income-categories/*` | `server/utils/income-categories.ts` | Auto-coloured + auto-positioned on create |
 | Expense categories | `/api/sales-split/*` | `server/utils/expense-categories.ts` | Same as income categories plus a plan: a 0–100 % share of the month's income or an exact `amount` a month, per the user's plan mode (`PUT /api/sales-split/mode`, `shared/utils/plan.ts`) |
 | Recurring transactions | `/api/recurring/*` | `server/utils/recurring.ts` | Rules that write an income or expense every N days / weeks / months / years; a server job (`server/plugins/recurring.ts`) writes each occurrence as it comes due, idempotently |
+| Debts | `/api/debts/*` | `server/utils/debts.ts` | Money lent or borrowed, apart from the budget: a debt's amount is the sum of its dated, noted entries (signed changes), so its history is kept; settled at zero. MCP: `list_debts`, `create_debt`, `update_debt_amount` (`add`), the rest full access |
 
 The same scoped utilities power the MCP tools in `server/utils/mcp/*`, so the
 visibility scope, table routing, and typed not-found errors exist in exactly

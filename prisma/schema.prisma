@@ -175,3 +175,33 @@ model User {
 
   @@map("users")
 }
+
+// Money lent or borrowed, kept apart from incomes, expenses and the budget.
+// The amount is not stored on the debt: it is the sum of its entries, each a
+// signed change with a date and a note ("+5 000, lent more", "−2 000, paid
+// back"), so the history of the debt is kept.
+model Debt {
+  id         Int         @id @default(autoincrement())
+  user_id    String
+  direction  String // 'lent' (owed to me) | 'borrowed' (I owe)
+  name       String
+  currency   String?
+  created_at DateTime    @default(now())
+  entries    DebtEntry[]
+
+  @@index([user_id])
+  @@map("debts")
+}
+
+model DebtEntry {
+  id         Int      @id @default(autoincrement())
+  debt_id    Int
+  debt       Debt     @relation(fields: [debt_id], references: [id], onDelete: Cascade)
+  date       DateTime
+  amount     Decimal  @db.Decimal(10, 2)
+  note       String   @default("")
+  created_at DateTime @default(now())
+
+  @@index([debt_id])
+  @@map("debt_entries")
+}

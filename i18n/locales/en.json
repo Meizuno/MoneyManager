@@ -10,7 +10,8 @@
     "transactions": "Transactions",
     "categories": "Budget",
     "add": "Add",
-    "account": "Account"
+    "account": "Account",
+    "debts": "Debts"
   },
   "common": {
     "add": "Add",
@@ -243,6 +244,69 @@
       "addError": "Couldn't add the recurring transaction",
       "updateError": "Couldn't update the recurring transaction",
       "deleteError": "Couldn't delete the recurring transaction"
+    }
+  },
+  "debts": {
+    "pageTitle": "Debts — Money Manager",
+    "title": "Debts",
+    "add": "Add debt",
+    "newTitle": "New debt",
+    "editTitle": "Edit debt",
+    "edit": "Edit",
+    "history": "History",
+    "deleteEntry": "Delete this change",
+    "settled": "Settled",
+    "settledCount": "Settled · {count}",
+    "totals": {
+      "lent": "Owed to me",
+      "borrowed": "I owe"
+    },
+    "direction": {
+      "lent": "I lent",
+      "borrowed": "I borrowed",
+      "lentShort": "Owes me",
+      "borrowedShort": "I owe",
+      "lentHint": "Money you gave someone; they owe it to you.",
+      "borrowedHint": "Money you got from someone; you owe it to them."
+    },
+    "form": {
+      "name": "Who or what for",
+      "namePlaceholder": "e.g. Petr, car repair",
+      "amount": "Amount",
+      "currency": "Currency",
+      "date": "Date",
+      "note": "Note"
+    },
+    "change": {
+      "more": {
+        "lent": "Lent more",
+        "borrowed": "Borrowed more"
+      },
+      "back": {
+        "lent": "Got back",
+        "borrowed": "Paid back"
+      },
+      "total": "New total",
+      "newTotal": "New total owed",
+      "notePlaceholder": "Note, e.g. paid in cash",
+      "save": "Save",
+      "willRecord": "Will record"
+    },
+    "empty": {
+      "title": "No debts",
+      "description": "Keep track of money you lent or borrowed. Debts don't count as income or expenses."
+    },
+    "toast": {
+      "added": "Debt added",
+      "addError": "Couldn't add the debt",
+      "updated": "Debt updated",
+      "updateError": "Couldn't update the debt",
+      "deleted": "Debt deleted",
+      "deleteError": "Couldn't delete the debt",
+      "changed": "Change saved",
+      "changeError": "Couldn't save the change",
+      "entryDeleted": "Change deleted",
+      "entryDeleteError": "Couldn't delete the change"
     }
   }
 }

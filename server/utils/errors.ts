@@ -123,6 +123,18 @@ export class RecurringNotFound extends DomainError {
   }
 }
 
+export class DebtNotFound extends DomainError {
+  constructor(id?: number | string) {
+    super(404, 'Debt not found', id ? `Debt ${id} not found` : undefined)
+  }
+}
+
+export class DebtEntryNotFound extends DomainError {
+  constructor(id?: number | string) {
+    super(404, 'Debt entry not found', id ? `Debt entry ${id} not found` : undefined)
+  }
+}
+
 // 400 — a transaction create ended with no real category: none given (or
 // the 0/uncategorised sentinel), none used before for that name, and no
 // default set. Every stored transaction references an existing category.

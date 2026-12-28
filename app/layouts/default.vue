@@ -2,8 +2,9 @@
 import type { DropdownMenuItem } from "@nuxt/ui";
 
 // The app's frame. Wider screens: one header with the pages, Add and the
-// account. A phone: a slim header, and the pages as tabs along the bottom
-// with + in the middle — within reach of the thumb, like a banking app.
+// account. A phone: a slim header with the account, and the pages as tabs
+// along the bottom with + in the middle — within reach of the thumb, like a
+// banking app.
 // There the header also carries the month a page is about (its
 // `period` meta), which the page itself shows only on wider screens.
 const { t } = useI18n();
@@ -15,6 +16,7 @@ const links = computed(() => [
   { label: t("nav.overview"), to: "/", icon: "i-heroicons-squares-2x2" },
   { label: t("nav.transactions"), to: "/transactions", icon: "i-heroicons-queue-list" },
   { label: t("nav.categories"), to: "/categories", icon: "i-heroicons-chart-pie" },
+  { label: t("nav.debts"), to: "/debts", icon: "i-heroicons-scale" },
 ]);
 const active = (to: string) => (to === "/" ? route.path === "/" : route.path.startsWith(to));
 
@@ -47,6 +49,18 @@ const { distance: pullDistance, pulling, ready: pullReady } = usePullToRefresh()
           :allow-all="route.meta.period === 'all'"
           class="-mr-2 ml-auto sm:hidden"
         />
+
+        <UDropdownMenu v-if="user" :items="accountItems" :content="{ align: 'end' }">
+          <UButton
+            color="neutral"
+            variant="ghost"
+            class="shrink-0 rounded-full p-0.5 sm:hidden"
+            :class="{ 'ml-auto': !route.meta.period }"
+            :aria-label="$t('nav.account')"
+          >
+            <UAvatar :src="user.picture ?? undefined" :alt="user.name ?? user.email ?? undefined" size="xs" />
+          </UButton>
+        </UDropdownMenu>
 
         <nav class="hidden items-center gap-1 sm:flex">
           <NuxtLink
@@ -121,19 +135,15 @@ const { distance: pullDistance, pulling, ready: pullReady } = usePullToRefresh()
           </button>
         </div>
         <NuxtLink
-          :to="links[2]!.to"
+          v-for="link in links.slice(2)"
+          :key="link.to"
+          :to="link.to"
           class="flex flex-col items-center gap-0.5 text-[0.625rem] font-medium whitespace-nowrap"
-          :class="active(links[2]!.to) ? 'text-primary' : 'text-muted'"
+          :class="active(link.to) ? 'text-primary' : 'text-muted'"
         >
-          <UIcon :name="links[2]!.icon" class="size-6" />
-          {{ links[2]!.label }}
+          <UIcon :name="link.icon" class="size-6" />
+          {{ link.label }}
         </NuxtLink>
-        <UDropdownMenu v-if="user" :items="accountItems" :content="{ align: 'end', side: 'top' }">
-          <button type="button" class="flex cursor-pointer flex-col items-center gap-0.5 text-[0.625rem] font-medium whitespace-nowrap text-muted">
-            <UAvatar :src="user.picture ?? undefined" :alt="user.name ?? user.email ?? undefined" size="xs" class="size-6" />
-            {{ $t('nav.account') }}
-          </button>
-        </UDropdownMenu>
       </div>
     </nav>
 
