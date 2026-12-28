@@ -129,14 +129,15 @@ pnpm run test
 
 ## Deployment
 
-GitHub Actions (`.github/workflows/`), laid out like Forma's:
+GitHub Actions (`.github/workflows/`), laid out like Advisor's:
 
 - **tests.yml** — the checks, in one place: `verify` (typecheck + lint + test)
   and `migrations` (applied to a real Postgres, then compared with
   `schema.prisma`, so a model changed without its migration fails).
-- **ci.yml** — runs them on every push to main, every pull request, and by hand.
+- **ci.yml** — runs them on pull requests, pushes to other branches, and by
+  hand. main is left to deploy.yml, so it is not tested twice.
 - **deploy.yml** — on main, tags, or by hand: the same checks, then
-  **build-and-push** (the Docker image to GHCR), then **deploy** (`docker
+  **image** (the Docker image to GHCR), then **deploy** (`docker
   rollout money-manager` on the VPS). Run it by hand to roll the service out
   again after a change to its settings on the server.
 

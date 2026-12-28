@@ -1,9 +1,10 @@
+# Pull requests and branches: the checks only. main is deploy.yml's, which
+# runs the same checks first, so a push to main is not tested twice.
 name: CI
 
 on:
   push:
-    branches:
-      - main
+    branches-ignore: [main]
   pull_request:
   workflow_dispatch:
 

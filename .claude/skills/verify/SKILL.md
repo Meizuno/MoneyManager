@@ -11,8 +11,8 @@ done** and before any `/git-commit` or `/git-push`.
 > **CI runs the same gate.** The checks live in
 > [.github/workflows/tests.yml](../../../.github/workflows/tests.yml) (a
 > `verify` job: typecheck + lint + test; and `migrations`, against a real
-> Postgres). `ci.yml` runs them on pushes and PRs, and `deploy.yml` runs them
-> before build/deploy. Running it locally first is what keeps PRs green —
+> Postgres). `ci.yml` runs them on PRs and other branches, and `deploy.yml`
+> runs them on main before the image and the rollout. Running it locally first is what keeps PRs green —
 > treat a red check as a real blocker, not advisory.
 
 ## Core gate (always run)
