@@ -1,6 +1,7 @@
 import { getHeader } from 'h3'
 import type { H3Event } from 'h3'
 import { authenticate } from './auth'
+import { DEMO_HEADER, DEMO_USER_ID } from './demo-account'
 import { Forbidden, Unauthorized } from './errors'
 import { PAT_PREFIX, resolvePatPrincipal } from './pats'
 import { requireScope, type Principal, type Scope } from './scopes'
@@ -30,6 +31,18 @@ export async function resolvePrincipal(event: H3Event): Promise<Principal> {
   if (cached) return cached
 
   const bearer = bearerToken(event)
+
+  // The demo ledger (/demo): anyone may read it; a signed-in, allowed user
+  // may also change it. A PAT is always the caller's own data, so the
+  // header means nothing next to one.
+  if (getHeader(event, DEMO_HEADER) === '1' && !bearer.startsWith(PAT_PREFIX)) {
+    const user = await authenticate(event)
+    const principal: Principal = { userId: DEMO_USER_ID, scopes: user ? 'all' : ['read'], demo: true }
+    event.context.principal = principal
+    event.context.user = { id: DEMO_USER_ID }
+    return principal
+  }
+
   if (bearer.startsWith(PAT_PREFIX)) {
     const pat = await resolvePatPrincipal(bearer)
     if (!pat) throw new Unauthorized()

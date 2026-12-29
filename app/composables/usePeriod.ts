@@ -14,7 +14,9 @@ export function usePeriod(options: { allowAll?: boolean } = {}) {
       return isPeriod(value, options.allowAll ?? false) ? value : thisMonth;
     },
     set: (value) => {
-      void router.replace({ query: { ...route.query, period: value === thisMonth ? undefined : value } });
+      // The path is given: without it the router resolves by the route's
+      // name, which under an alias (/demo is /) leads back to the original.
+      void router.replace({ path: route.path, query: { ...route.query, period: value === thisMonth ? undefined : value } });
     },
   });
 

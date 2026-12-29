@@ -5,7 +5,9 @@ import { DEFAULT_CURRENCY } from "~/utils/money";
 // Debts: money lent (owed to me) and borrowed (I owe), apart from the
 // budget. What is open now, totalled per currency each way; then the open
 // debts, and the settled ones folded away below.
+definePageMeta({ alias: "/demo/debts" });
 const { t } = useI18n();
+const { readOnly } = useDemo();
 useHead({ title: t("debts.pageTitle") });
 const { listDebts } = useDebts();
 
@@ -53,7 +55,7 @@ const formTitle = computed(() => t(editing.value ? "debts.editTitle" : "debts.ne
       <h1 class="font-display text-xl font-semibold tracking-tight text-highlighted sm:text-2xl">
         {{ $t('debts.title') }}
       </h1>
-      <UButton icon="i-heroicons-plus" @click="openForm()">
+      <UButton v-if="!readOnly" icon="i-heroicons-plus" @click="openForm()">
         {{ $t('debts.add') }}
       </UButton>
     </div>
@@ -86,7 +88,7 @@ const formTitle = computed(() => t(editing.value ? "debts.editTitle" : "debts.ne
     />
 
     <div v-if="openDebts.length" class="flex flex-col gap-2">
-      <DebtCard v-for="debt in openDebts" :key="debt.id" :debt="debt" @edit="openForm" />
+      <DebtCard v-for="debt in openDebts" :key="debt.id" :debt="debt" :read-only="readOnly" @edit="openForm" />
     </div>
 
     <div v-if="settledDebts.length" class="flex flex-col gap-2">
@@ -100,7 +102,7 @@ const formTitle = computed(() => t(editing.value ? "debts.editTitle" : "debts.ne
         {{ $t('debts.settledCount', { count: settledDebts.length }) }}
       </UButton>
       <template v-if="showSettled">
-        <DebtCard v-for="debt in settledDebts" :key="debt.id" :debt="debt" @edit="openForm" />
+        <DebtCard v-for="debt in settledDebts" :key="debt.id" :debt="debt" :read-only="readOnly" @edit="openForm" />
       </template>
     </div>
 

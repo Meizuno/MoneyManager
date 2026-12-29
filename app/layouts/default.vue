@@ -11,6 +11,8 @@ const { t } = useI18n();
 const { user, logout } = useAuth();
 const { openNew } = useTransactionEditor();
 const route = useRoute();
+// Under /demo the same pages show the demo ledger; the links stay in it.
+const { demo, readOnly, enter, leave } = useDemo();
 
 const links = computed(() => [
   { label: t("nav.overview"), to: "/", icon: "i-heroicons-squares-2x2" },
@@ -18,15 +20,21 @@ const links = computed(() => [
   { label: t("nav.categories"), to: "/categories", icon: "i-heroicons-chart-pie" },
   { label: t("nav.debts"), to: "/debts", icon: "i-heroicons-scale" },
 ]);
-const active = (to: string) => (to === "/" ? route.path === "/" : route.path.startsWith(to));
+// The links are written for the app; under /demo the page's own path has
+// the prefix, so it is compared without it.
+const here = computed(() => (demo.value ? route.path.slice(DEMO_PREFIX.length) || "/" : route.path));
+const active = (path: string) => (path === "/" ? here.value === "/" : here.value.startsWith(path));
 
 const accountItems = computed<DropdownMenuItem[][]>(() => [
   [{ type: "label", label: user.value?.name ?? t("auth.signedIn"), description: user.value?.email ?? undefined, avatar: { src: user.value?.picture ?? undefined, alt: user.value?.name ?? undefined } }],
+  [demo.value
+    ? { label: t("demo.leave"), icon: "i-heroicons-arrow-uturn-left", href: leave, external: true }
+    : { label: t("demo.open"), icon: "i-heroicons-beaker", href: enter, external: true }],
   [{ label: t("auth.logOut"), icon: "i-heroicons-arrow-right-on-rectangle", onSelect: () => void logout() }],
 ]);
 
 // N opens a new transaction from anywhere (not while typing in a field).
-defineShortcuts({ n: () => openNew() });
+defineShortcuts({ n: () => { if (!readOnly.value) openNew(); } });
 
 // Pull down from the top to reload everything, as in Forma.
 const { distance: pullDistance, pulling, ready: pullReady } = usePullToRefresh();
@@ -61,6 +69,16 @@ const { distance: pullDistance, pulling, ready: pullReady } = usePullToRefresh()
             <UAvatar :src="user.picture ?? undefined" :alt="user.name ?? user.email ?? undefined" size="xs" />
           </UButton>
         </UDropdownMenu>
+        <UButton
+          v-else-if="demo"
+          to="/login"
+          size="sm"
+          variant="soft"
+          class="shrink-0 sm:hidden"
+          :class="{ 'ml-auto': !route.meta.period }"
+        >
+          {{ $t('demo.signIn') }}
+        </UButton>
 
         <nav class="hidden items-center gap-1 sm:flex">
           <NuxtLink
@@ -75,7 +93,7 @@ const { distance: pullDistance, pulling, ready: pullReady } = usePullToRefresh()
         </nav>
 
         <div class="ml-auto hidden items-center gap-3 sm:flex">
-          <UButton icon="i-heroicons-plus" @click="openNew()">
+          <UButton v-if="!readOnly" icon="i-heroicons-plus" @click="openNew()">
             {{ $t('nav.add') }}
             <UKbd value="N" size="sm" class="ml-1 hidden bg-white/20 text-white ring-0 lg:inline-flex" />
           </UButton>
@@ -84,6 +102,9 @@ const { distance: pullDistance, pulling, ready: pullReady } = usePullToRefresh()
               <UAvatar :src="user.picture ?? undefined" :alt="user.name ?? user.email ?? undefined" size="sm" />
             </UButton>
           </UDropdownMenu>
+          <UButton v-else-if="demo" to="/login" variant="soft">
+            {{ $t('demo.signIn') }}
+          </UButton>
         </div>
       </UContainer>
     </header>
@@ -99,6 +120,20 @@ const { distance: pullDistance, pulling, ready: pullReady } = usePullToRefresh()
         <UIcon name="i-heroicons-arrow-down" class="size-4 transition-transform duration-200" :class="{ 'rotate-180': pullReady }" />
         {{ pullReady ? $t('pull.release') : $t('pull.pull') }}
       </span>
+    </div>
+
+    <!-- The demo says so, and how long changes last. -->
+    <div v-if="demo" class="border-b border-default bg-primary/5">
+      <UContainer class="flex items-center gap-2 py-2 text-xs text-muted sm:text-sm">
+        <UIcon name="i-heroicons-beaker" class="size-4 shrink-0 text-primary" />
+        <span class="min-w-0 flex-1">
+          <span class="font-medium text-highlighted">{{ $t('demo.title') }}</span>
+          · {{ readOnly ? $t('demo.readOnly') : $t('demo.editable') }}
+        </span>
+        <a v-if="user" :href="leave" class="shrink-0 font-medium text-primary hover:underline">
+          {{ $t('demo.leave') }}
+        </a>
+      </UContainer>
     </div>
 
     <main class="pt-4 pb-28 sm:pt-8 sm:pb-16">
@@ -126,6 +161,7 @@ const { distance: pullDistance, pulling, ready: pullReady } = usePullToRefresh()
         </NuxtLink>
         <div class="flex justify-center">
           <button
+            v-if="!readOnly"
             type="button"
             class="grid size-13 -translate-y-3 cursor-pointer place-items-center rounded-full bg-linear-to-br from-cyan-500 to-cyan-700 text-white shadow-lg shadow-cyan-700/30 ring-4 ring-(--ui-bg) transition active:scale-95"
             :aria-label="$t('nav.add')"

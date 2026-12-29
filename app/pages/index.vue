@@ -8,11 +8,12 @@ import TrendSkeleton from "~/components/TrendSkeleton.vue";
 // The month's budget: what is left, each category against its plan, where
 // the income came from, the last twelve months, and the latest entries.
 // One request (/api/overview) per period, made during SSR.
-definePageMeta({ period: "month" });
+definePageMeta({ period: "month", alias: "/demo" });
 const { t } = useI18n();
 const { apiFetch } = useAuth();
 const { hydrate, splitRules, incomeCategories, planMode } = useCategories();
 const { openNew } = useTransactionEditor();
+const { readOnly } = useDemo();
 const { period, range } = usePeriod();
 
 const { data, status } = await useAsyncData(
@@ -133,7 +134,7 @@ const TrendChart = defineAsyncComponent({
             icon="i-heroicons-banknotes"
             :title="$t('recent.emptyTitle')"
             :description="$t('recent.emptyDesc')"
-            :actions="[{ label: $t('nav.add'), icon: 'i-heroicons-plus', onClick: () => openNew() }]"
+            :actions="readOnly ? [] : [{ label: $t('nav.add'), icon: 'i-heroicons-plus', onClick: () => openNew() }]"
             variant="naked"
             size="sm"
           />

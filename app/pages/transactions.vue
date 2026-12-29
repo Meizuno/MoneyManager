@@ -6,11 +6,12 @@ import type { Transaction, TransactionType } from "#shared/schemas/transaction";
 // and category filter what is already here, so they answer as you type.
 // All of it lives in the address, so the overview can link straight to
 // "Groceries in October".
-definePageMeta({ period: "all" });
+definePageMeta({ period: "all", alias: "/demo/transactions" });
 const { t } = useI18n();
 const { apiFetch } = useAuth();
 const { splitRules, incomeCategories, ensureLoaded, colorOf } = useCategories();
 const { openNew } = useTransactionEditor();
+const { readOnly } = useDemo();
 const { range } = usePeriod({ allowAll: true });
 const route = useRoute();
 const router = useRouter();
@@ -23,7 +24,7 @@ const { data, status } = await useAsyncData(
 await ensureLoaded();
 
 const setQuery = (changes: Record<string, string | undefined>) =>
-  router.replace({ query: { ...route.query, ...changes } });
+  router.replace({ path: route.path, query: { ...route.query, ...changes } });
 
 const type = computed<TransactionType | "all">({
   get: () => (route.query.type === "income" || route.query.type === "expense" ? route.query.type : "all"),
@@ -153,7 +154,7 @@ useHead({ title: t("transactions.pageTitle") });
         :description="filtering ? $t('transactions.noMatchDesc') : $t('transactions.emptyDesc')"
         :actions="filtering
           ? [{ label: $t('filters.clear'), color: 'neutral', variant: 'outline', onClick: clearFilters }]
-          : [{ label: $t('nav.add'), icon: 'i-heroicons-plus', onClick: () => openNew() }]"
+          : readOnly ? [] : [{ label: $t('nav.add'), icon: 'i-heroicons-plus', onClick: () => openNew() }]"
         variant="naked"
       />
     </section>

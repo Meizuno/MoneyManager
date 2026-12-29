@@ -20,6 +20,9 @@ export type Principal = {
   userId: string
   // 'all' = full access (session/JWT). Otherwise the PAT's granted scopes.
   scopes: Scope[] | 'all'
+  // The shared demo ledger (/demo), not the caller's own: read-only for
+  // anyone, full access for a signed-in, allowed user. See ./demo.
+  demo?: true
 }
 
 /**

@@ -12,8 +12,10 @@ import { currentMonth, periodLabel, periodRange } from "~/utils/period";
 // "Other" taking the rest — which the overview measures spending against,
 // and the categories income is filed under. Edits save as you type; the grip
 // reorders.
+definePageMeta({ alias: "/demo/categories" });
 const { t } = useI18n();
 const notice = useNotice();
+const { readOnly } = useDemo();
 const { apiFetch } = useAuth();
 useHead({ title: t("plan.pageTitle") });
 
@@ -148,19 +150,22 @@ async function dropped(list: Ref<{ id: number }[]>, save: (ids: number[]) => Pro
 const rulesEl = ref<HTMLElement | null>(null);
 useSortable(rulesEl, rules, {
   handle: ".drag-handle",
+  disabled: readOnly.value,
   animation: 150,
   onUpdate: (e: { oldIndex?: number, newIndex?: number }) => void dropped(rules, reorderRules, e),
 });
 const categoriesEl = ref<HTMLElement | null>(null);
 useSortable(categoriesEl, categories, {
   handle: ".drag-handle",
+  disabled: readOnly.value,
   animation: 150,
   onUpdate: (e: { oldIndex?: number, newIndex?: number }) => void dropped(categories, reorderCategories, e),
 });
 </script>
 
 <template>
-  <div class="flex flex-col gap-4 sm:gap-6">
+  <!-- The read-only demo: every field and button here is disabled at once. -->
+  <fieldset :disabled="readOnly" class="flex min-w-0 flex-col gap-4 sm:gap-6">
     <div>
       <h1 class="font-display text-2xl font-semibold tracking-tight text-highlighted">{{ $t('plan.title') }}</h1>
       <p class="mt-1 max-w-2xl text-sm text-muted">{{ $t('plan.description') }}</p>
@@ -426,5 +431,5 @@ useSortable(categoriesEl, categories, {
         </ul>
       </section>
     </div>
-  </div>
+  </fieldset>
 </template>

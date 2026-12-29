@@ -58,6 +58,7 @@ env is validated at startup — the server **exits** if it's missing or invalid
 | `NUXT_METRICS_PORT` | – | Port for Prometheus metrics (request durations by route, process CPU and memory), apart from the app's so nothing public routes to it; unset = off |
 | `NUXT_PYROSCOPE_SERVER_ADDRESS` | – | Pyroscope server to push CPU and memory profiles to, e.g. `http://pyroscope:4040`; unset = off |
 | `NUXT_TIMEZONE` | – | IANA zone recurring transactions keep their dates in (what "today" is when one comes due); default `Europe/Prague` |
+| `NUXT_DEMO` | – | `false` stops the demo ledger's generator (`/demo` still shows what is there); on by default |
 
 ## Setup
 
@@ -112,6 +113,7 @@ data-access util that owns the `user_id` filter:
 | Expense categories | `/api/sales-split/*` | `server/utils/expense-categories.ts` | Same as income categories plus a plan: a 0–100 % share of the month's income or an exact `amount` a month, per the user's plan mode (`PUT /api/sales-split/mode`, `shared/utils/plan.ts`) |
 | Recurring transactions | `/api/recurring/*` | `server/utils/recurring.ts` | Rules that write an income or expense every N days / weeks / months / years; a server job (`server/plugins/recurring.ts`) writes each occurrence as it comes due, idempotently |
 | Debts | `/api/debts/*` | `server/utils/debts.ts` | Money lent or borrowed, apart from the budget: a debt's amount is the sum of its dated, noted entries (signed changes), so its history is kept; settled at zero. MCP: `list_debts`, `create_debt`, `update_debt_amount` (`add`), the rest full access |
+| Demo | `/demo/*` (header `x-money-demo: 1`) | `server/utils/demo.ts`, `demo-data.ts` | The same pages over a shared, made-up account: anyone can look, only a signed-in, allowed user can change it. A timer (`server/plugins/demo.ts`, every 10 min) writes what the demo household did since the last run, generated from the date so every day brings something new; the first run of a day rebuilds the last 12 months from scratch, dropping manual changes. Off with `NUXT_DEMO=false` |
 
 The same scoped utilities power the MCP tools in `server/utils/mcp/*`, so the
 visibility scope, table routing, and typed not-found errors exist in exactly

@@ -205,3 +205,15 @@ model DebtEntry {
   @@index([debt_id])
   @@map("debt_entries")
 }
+
+// Where the demo ledger (/demo) stands: one row. `reset_on` is the day it
+// was last rebuilt from scratch (nightly, dropping whatever visitors
+// changed); `through` is the local minute ("YYYY-MM-DDTHH:MM", in the app's
+// zone) its generated activity has been written up to. See server/utils/demo.ts.
+model DemoState {
+  id       Int    @id
+  reset_on String
+  through  String
+
+  @@map("demo_state")
+}

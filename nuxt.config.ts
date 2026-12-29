@@ -89,6 +89,10 @@ export default defineNuxtConfig({
     // The zone recurring transactions keep their dates in — what "today"
     // is when one comes due: NUXT_TIMEZONE, an IANA name.
     timezone: "Europe/Prague",
+    // The demo ledger at /demo, which fills itself with generated activity
+    // and is rebuilt nightly (server/plugins/demo.ts): NUXT_DEMO=false
+    // turns the generator off.
+    demo: true,
   },
 
   // Auto-import server-side use-case functions from server/services

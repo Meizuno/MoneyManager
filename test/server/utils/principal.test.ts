@@ -94,3 +94,25 @@ describe('authorize', () => {
     await expect(authorize(event)).resolves.toBeTruthy()
   })
 })
+
+describe('the demo ledger', () => {
+  const demo = (headers: Record<string, string> = {}) => ev({ 'x-money-demo': '1', ...headers })
+
+  it('lets anyone read it, and nothing more', async () => {
+    mockAuthenticate.mockResolvedValue(null)
+    expect(await resolvePrincipal(demo())).toEqual({ userId: 'demo', scopes: ['read'], demo: true })
+    await expect(authorize(demo(), 'add')).rejects.toBeInstanceOf(Forbidden)
+  })
+
+  it('lets a signed-in, allowed user change it', async () => {
+    mockAuthenticate.mockResolvedValue({ id: 'u1' })
+    const event = demo()
+    expect(await authorize(event)).toEqual({ userId: 'demo', scopes: 'all', demo: true })
+    expect(event.context.user).toEqual({ id: 'demo' })
+  })
+
+  it('means nothing next to a PAT: a token is its own account', async () => {
+    mockResolvePat.mockResolvedValue({ userId: 'u1', scopes: ['read'] })
+    expect(await resolvePrincipal(demo({ authorization: 'Bearer mm_pat_xyz' }))).toEqual({ userId: 'u1', scopes: ['read'] })
+  })
+})

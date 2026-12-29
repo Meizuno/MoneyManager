@@ -308,5 +308,17 @@
       "entryDeleted": "Change deleted",
       "entryDeleteError": "Couldn't delete the change"
     }
+  },
+  "demo": {
+    "title": "Demo",
+    "readOnly": "A made-up household. New activity turns up through the day; it starts over every night.",
+    "editable": "Changes you make here are undone every night.",
+    "readOnlyHint": "This is the demo. Sign in to make changes.",
+    "signIn": "Sign in",
+    "open": "Open the demo",
+    "leave": "Back to my money",
+    "tryIt": "Look around the demo",
+    "or": "or",
+    "tryItText": "A made-up household's money, no sign-in needed. It changes through the day."
   }
 }

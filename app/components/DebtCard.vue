@@ -4,7 +4,7 @@ import type { Debt } from "#shared/schemas/debt";
 // One debt: folded to who, which way and how much is owed now; open to a
 // change of the amount (more, back, or the new total), its history, and
 // editing or deleting it.
-const props = defineProps<{ debt: Debt }>();
+const props = defineProps<{ debt: Debt, readOnly?: boolean }>();
 const emit = defineEmits<{ edit: [debt: Debt] }>();
 const { t } = useI18n();
 const { addEntry, deleteEntry, deleteDebt } = useDebts();
@@ -83,7 +83,7 @@ const owedToMe = computed(() => props.debt.direction === "lent");
 
     <template #content>
       <div class="flex flex-col gap-4 border-t border-default px-4 py-4">
-        <form class="flex flex-col gap-3" @submit.prevent="saveChange">
+        <form v-if="!readOnly" class="flex flex-col gap-3" @submit.prevent="saveChange">
           <UTabs v-model="change.mode" :items="modeTabs" :content="false" size="sm" class="w-full" />
           <div class="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_10rem]">
             <UInput
@@ -124,7 +124,7 @@ const owedToMe = computed(() => props.debt.direction === "lent");
                 :class="entry.amount < 0 ? 'text-muted' : 'text-highlighted'"
               />
               <UButton
-                v-if="debt.entries.length > 1"
+                v-if="!readOnly && debt.entries.length > 1"
                 size="xs"
                 :color="armed === `e${entry.id}` ? 'error' : 'neutral'"
                 :variant="armed === `e${entry.id}` ? 'soft' : 'ghost'"
@@ -136,7 +136,7 @@ const owedToMe = computed(() => props.debt.direction === "lent");
           </ul>
         </div>
 
-        <div class="flex justify-between gap-2">
+        <div v-if="!readOnly" class="flex justify-between gap-2">
           <UButton color="neutral" variant="outline" size="sm" icon="i-heroicons-pencil-square" @click="emit('edit', debt)">
             {{ $t('debts.edit') }}
           </UButton>

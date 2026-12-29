@@ -43,7 +43,12 @@ export const useAuth = () => {
   // All API calls go through the request-aware fetch (cookies forwarded
   // on SSR, automatic same-origin cookies on the client). A 401 means
   // the session is gone — drop the user and bounce to login.
+  // Under /demo every call asks for the demo ledger instead.
+  const router = useRouter();
   const apiFetch = async <T>(url: string, options: Parameters<typeof $fetch>[1] = {}) => {
+    if (isDemoPath(router.currentRoute.value.path)) {
+      options = { ...options, headers: { ...(options.headers as Record<string, string> | undefined), [DEMO_HEADER]: "1" } };
+    }
     try {
       return await requestFetch<T>(url, options);
     }

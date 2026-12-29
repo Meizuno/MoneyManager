@@ -253,10 +253,14 @@ const TYPES = [
   { value: "income", icon: "i-heroicons-arrow-trending-up" },
 ] as const;
 const REPEATS = ["none", ...RECURRENCE_UNITS] as const;
+
+// The read-only demo shows what is there and changes nothing.
+const { readOnly } = useDemo();
 </script>
 
 <template>
   <form class="flex flex-col gap-5" @submit.prevent="save">
+    <fieldset :disabled="readOnly" class="contents">
     <!-- Expense / income -->
     <div class="grid grid-cols-2 gap-1 rounded-xl bg-elevated p-1" role="radiogroup" :aria-label="$t('form.type')">
       <button
@@ -456,8 +460,13 @@ const REPEATS = ["none", ...RECURRENCE_UNITS] as const;
       </div>
     </div>
 
+    </fieldset>
+
+    <p v-if="readOnly" class="text-center text-sm text-muted">
+      {{ $t('demo.readOnlyHint') }}
+    </p>
     <!-- Actions -->
-    <div class="flex items-center gap-2 pt-1">
+    <div v-else class="flex items-center gap-2 pt-1">
       <UButton
         v-if="editing"
         color="error"

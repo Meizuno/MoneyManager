@@ -14,6 +14,7 @@ const failed = computed(() => route.query.error === "auth_failed");
 const notAllowed = computed(() => route.query.error === "not_allowed");
 // Under the app's base path (a proxy in dev), not the domain root.
 const loginUrl = `${useRuntimeConfig().app.baseURL}api/auth/google/login`;
+const demoUrl = `${useRuntimeConfig().app.baseURL}demo`;
 
 // The brand panel's illustration: a budget the way the overview draws it.
 const sample = [
@@ -122,6 +123,23 @@ useHead({ title: t("login.pageTitle") });
           {{ $t('login.google') }}
         </UButton>
 
+        <!-- The demo: a full page load, so it starts clean (keepInDemo). -->
+        <div class="mt-6 flex items-center gap-3 text-xs text-muted" aria-hidden="true">
+          <span class="h-px flex-1 bg-(--ui-border)" />{{ $t('demo.or') }}<span class="h-px flex-1 bg-(--ui-border)" />
+        </div>
+        <a
+          :href="demoUrl"
+          class="mt-6 flex items-center gap-3 rounded-xl border border-default p-4 transition-colors hover:border-primary/50 hover:bg-primary/5"
+        >
+          <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+            <UIcon name="i-heroicons-beaker" class="size-5" />
+          </span>
+          <span class="min-w-0 flex-1">
+            <span class="block text-sm font-semibold text-highlighted">{{ $t('demo.tryIt') }}</span>
+            <span class="block text-sm text-muted">{{ $t('demo.tryItText') }}</span>
+          </span>
+          <UIcon name="i-heroicons-arrow-right" class="size-5 shrink-0 text-muted" />
+        </a>
 
         <ul class="mt-10 flex flex-col gap-4">
           <li v-for="feature in features" :key="feature.title" class="flex gap-3">
